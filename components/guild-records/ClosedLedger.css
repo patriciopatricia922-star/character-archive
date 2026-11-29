@@ -796,9 +796,24 @@
     font-size: 12px;
   }
 
+  /* The page may grow taller than the screen (short or landscape phones) instead of
+     clipping the book; only the horizontal axis is clipped, for the open cover's swing. */
+  .guildRecordsPage {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  /* The stage is in flow: the return link row and the foot are reserved as padding, and the
+     book (sized from these same tokens in GuildLedger.css) is centred in what remains. */
   .guildRecordsBookStage {
-    top: 8%;
-    bottom: max(4%, env(safe-area-inset-bottom, 0px));
+    --gl-reserve-top: calc(max(8px, env(safe-area-inset-top, 0px)) + 54px);
+    --gl-reserve-bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 8px));
+    position: relative;
+    inset: auto;
+    box-sizing: border-box;
+    min-height: 100svh;
+    padding-top: var(--gl-reserve-top);
+    padding-bottom: var(--gl-reserve-bottom);
   }
 
   .guildRecordsBook {

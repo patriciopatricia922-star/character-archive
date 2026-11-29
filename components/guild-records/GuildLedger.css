@@ -1545,24 +1545,48 @@ a.guildLedgerAttachment:hover {
   .guildLedgerVolume {
     /* one 44px toolbar row (prev / status / next / close) above the torn bottom edge */
     --gl-nav-band: 64px;
-    /* single page: the whole book is the "right-hand" half, hinged at its left edge.
-       The width follows the viewport width; the height uses the screen height that is
-       available (leaving room for the return link and the page-block depth) up to a
-       book-like 0.62 ratio, instead of a fixed ratio that left dead space above and below. */
-    --gl-book-width: min(88vw, 440px);
-    --gl-book-height: min(
-      max(calc(100svh - 140px), 340px),
-      calc(var(--gl-book-width) / 0.62)
-    );
     --gl-perspective-ratio: 3.2;
     --gl-overhang: 6px;
     --gl-edge-depth: 6px;
     --gl-board-depth: 3px;
+    /* The back board and page block stick out past the page to the right and below it. The
+       visible footprint is therefore the page plus this depth, and the book is sized and
+       centred as that whole footprint instead of as the bare page. */
+    --gl-depth: calc(
+      var(--gl-overhang) + var(--gl-edge-depth) + var(--gl-board-depth)
+    );
+    --gl-side-margin: clamp(14px, 4vw, 28px);
+    /* single page: the whole book is the "right-hand" half, hinged at its left edge.
+       The width follows the viewport width (even breathing room left and right, safe areas
+       respected). The height uses the screen height left after the stage's reserved bands
+       (--gl-reserve-top / --gl-reserve-bottom, set on .guildRecordsBookStage in ClosedLedger.css),
+       capped at a book-like 0.62 ratio. The floor is in rem so larger text sizes get more room;
+       when the screen is shorter than the floor the stage grows and the page scrolls
+       instead of clipping the book. */
+    --gl-book-width: min(
+      calc(
+        100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) -
+          2 * var(--gl-side-margin) - var(--gl-depth)
+      ),
+      440px
+    );
+    --gl-book-height: min(
+      max(
+        calc(
+          100svh - var(--gl-reserve-top, 62px) - var(--gl-reserve-bottom, 20px) -
+            var(--gl-depth)
+        ),
+        25rem
+      ),
+      calc(var(--gl-book-width) / 0.62)
+    );
     /* labels and micro text: 12px floor for readability on small screens */
     --gl-text-label: 0.75rem;
     --gl-text-micro: 0.75rem;
     width: var(--gl-book-width);
     height: var(--gl-book-height);
+    /* the board and page block overhang the right edge; count them so the footprint is centred */
+    margin-inline-end: var(--gl-depth);
     max-height: none;
     aspect-ratio: auto;
     transform: rotateX(1deg);
@@ -1926,6 +1950,13 @@ a.guildLedgerAttachment:hover {
   .guildLedgerPageContent--mobile {
     padding-right: 20px;
     padding-left: 20px;
+  }
+
+  /* "Close ledger" may wrap to two lines in the last column on the narrowest screens;
+     keep that wrap tidy and inside the toolbar */
+  .guildLedgerCloseButton {
+    line-height: 1.2;
+    text-align: right;
   }
 }
 
