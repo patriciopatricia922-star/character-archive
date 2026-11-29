@@ -101,7 +101,7 @@
 .pf-stage[data-zoomed="false"] .pf-portrait[data-lit="true"] .pf-shade{opacity:.025}
 
 .pf-track{position:absolute;inset:0;display:grid;place-items:center}
-.pf-stage[data-zoomed="false"] .pf-track{top:calc(50svh - var(--portrait-half) - clamp(0px,8svh,72px));right:0;bottom:auto;left:0;height:var(--portrait-height)}
+.pf-stage[data-zoomed="false"] .pf-track{top:max(calc(50svh - var(--portrait-half) - clamp(0px,8svh,72px)),var(--track-min-top,0px));right:0;bottom:auto;left:0;height:var(--portrait-height)}
 .pf-stage[data-zoomed="true"] .pf-track{top:0;bottom:0;height:auto}
 .pf-portrait{grid-area:1/1;position:relative;width:var(--w);aspect-ratio:var(--frame-ratio);padding:0;border:0;background:transparent;cursor:pointer;overflow:hidden;z-index:calc(10 - var(--a));transform:translate3d(calc(var(--d)*var(--step)),0,0) scale(max(.42,calc(1 - var(--a)*.16)));transition:transform 750ms var(--ease),opacity 500ms ease;will-change:transform}
 .pf-portrait>.pf-art{position:absolute;top:var(--art-top);left:var(--art-left);width:var(--art-w);height:var(--art-h);object-fit:cover;object-position:50% 28%}
@@ -262,7 +262,9 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
 .pf-stage[data-reduced-motion="true"] .pf-light{animation:none!important}
 
 @media(max-width:639px),(max-width:899px) and (max-aspect-ratio:6/5){
-  .pf-stage{--H:100svh;--px:0px;--py:calc(var(--zoom-bottom) - var(--zoom-w)*var(--frame-hr)/2 - 50svh);--ps:1;--pr:0deg;--w:clamp(120px,min(62vw,34svh),440px);--step:min(calc(var(--w)*1.075),calc(50vw - 10px - var(--w)*.325));--book-width:clamp(80px,9vw,122px);--book-height:calc(var(--book-width)*1.39);--nav-clearance:clamp(14px,3svh,26px);--book-bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-clearance) + clamp(24px,4svh,40px));--portrait-height:calc(var(--w)*var(--frame-hr));--portrait-half:calc(var(--portrait-height)*.5);--gallery-gap:clamp(18px,4svh,32px);height:100svh;min-height:100svh;
+  .pf-stage{--H:100svh;--px:0px;--py:calc(var(--zoom-bottom) - var(--zoom-w)*var(--frame-hr)/2 - 50svh);--ps:1;--pr:0deg;/* Gallery band: starts under the music player (fixed, top-left) and ends above the book. The frame width is capped
+       so a frame never needs more height than that band, which only matters on short screens. */
+    --track-min-top:calc(env(safe-area-inset-top,0px) + 104px);--w-fit:calc((100svh - var(--track-min-top) - var(--book-bottom) - var(--book-height) - 8px)/var(--frame-hr));--w:clamp(96px,min(62vw,34svh,var(--w-fit)),440px);--step:min(calc(var(--w)*1.075),calc(50vw - 10px - var(--w)*.325));--book-width:clamp(80px,9vw,122px);--book-height:calc(var(--book-width)*1.39);--nav-clearance:clamp(14px,3svh,26px);--dots-bottom:calc(env(safe-area-inset-bottom,0px) + 18px + var(--nav-clearance));--book-bottom:calc(var(--dots-bottom) + 22px + 10px);--portrait-height:calc(var(--w)*var(--frame-hr));--portrait-half:calc(var(--portrait-height)*.5);--gallery-gap:clamp(18px,4svh,32px);height:100svh;min-height:100svh;
     /* Zoomed portrait: sized to the room between the top controls and the document stack,
        so the frame fills that band instead of using a fixed scale. Height is w * 459/363. */
     /* Vertical budget, top to bottom: Return (66px) | portrait band | --zoom-gap | record (--dossier-h) | bottom inset.
@@ -276,7 +278,7 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
     --zoom-bottom:calc(100svh - env(safe-area-inset-bottom,0px) - var(--dossier-bottom) - var(--dossier-h) - var(--zoom-gap));
     --zoom-h:calc(var(--zoom-bottom) - var(--zoom-top));
     --zoom-w:max(88px,min(calc(var(--zoom-h)/var(--frame-hr)),80vw,420px))}
-  .pf-stage[data-zoomed="false"] .pf-track{top:calc(50svh - var(--portrait-half) - clamp(0px,8svh,64px) - var(--nav-clearance)*.5);height:var(--portrait-height)}
+  .pf-stage[data-zoomed="false"] .pf-track{top:max(calc(50svh - var(--portrait-half) - clamp(0px,8svh,64px) - var(--nav-clearance)*.5),var(--track-min-top,0px));height:var(--portrait-height)}
   .pf-stage[data-zoomed="false"] .pf-portrait{transform:translate3d(calc(var(--d)*var(--step)),0,0) scale(max(.45,calc(1 - var(--a)*.35)))}
   .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="false"]{visibility:visible;transition:transform 420ms var(--ease),width 420ms var(--ease),opacity 240ms ease}
   .pf-stage[data-zoomed="true"] .pf-portrait[data-zoom="true"]{width:var(--zoom-w);transition:transform 850ms var(--ease),width 850ms var(--ease),opacity 500ms ease}
@@ -311,6 +313,8 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
   .pf-np-title{font-size:14px}
   .pf-guild-ledger{right:max(10px,env(safe-area-inset-right,0px));bottom:var(--book-bottom);width:var(--book-width)}
   .pf-book-swipe-cue{display:flex}
+  .pf-dots{padding-inline:max(10px,env(safe-area-inset-left,0px)) max(10px,env(safe-area-inset-right,0px))}
+  .pf-dot{flex:0 1 22px;min-width:10px}
   .pf-settings-panel{top:calc(env(safe-area-inset-top,0px) + 60px);right:10px;width:min(352px,calc(100vw - 20px));padding:19px}
   .pf-effects-scrim{padding:18px}
   .pf-effects-actions{grid-template-columns:1fr}
@@ -347,6 +351,15 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
 
 @media(max-width:1199px) and (max-height:520px) and (orientation:landscape) and (pointer:coarse){
   .pf-book-swipe-cue{display:flex}
+}
+
+/* Short landscape phones: the music player (top-left) would sit over the centre portrait and its neighbours. The gallery
+   row starts below the player, and the frames shrink to fit between the player and the dots. The dots keep clear of the book. */
+@media(max-width:899px) and (max-height:520px) and (orientation:landscape){
+  .pf-stage{--dots-bottom:calc(env(safe-area-inset-bottom,0px) + 18px + var(--nav-clearance));--track-min-top:calc(env(safe-area-inset-top,0px) + 116px);--w-fit:calc((100svh - var(--track-min-top) - var(--dots-bottom) - 30px)/var(--frame-hr));--w:clamp(72px,min(38svh,var(--w-fit)),170px)}
+  .pf-dots{padding-inline:calc(var(--book-width) + max(10px,env(safe-area-inset-right,0px)) + 12px)}
+  .pf-dot{flex:0 1 22px;min-width:10px}
+  .pf-book-swipe-cue{max-width:7em}
 }
 
 @media(max-width:767px){
