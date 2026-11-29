@@ -262,35 +262,45 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
 .pf-stage[data-reduced-motion="true"] .pf-light{animation:none!important}
 
 @media(max-width:639px),(max-width:899px) and (max-aspect-ratio:6/5){
-  .pf-stage{--H:100svh;--px:0px;--py:calc((var(--zoom-top) + var(--zoom-bottom))/2 - 50svh);--ps:1;--pr:0deg;--w:clamp(120px,min(62vw,34svh),440px);--step:min(calc(var(--w)*1.075),calc(50vw - 10px - var(--w)*.325));--book-width:clamp(80px,9vw,122px);--book-height:calc(var(--book-width)*1.39);--nav-clearance:clamp(14px,3svh,26px);--book-bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-clearance) + clamp(24px,4svh,40px));--portrait-height:calc(var(--w)*var(--frame-hr));--portrait-half:calc(var(--portrait-height)*.5);--gallery-gap:clamp(18px,4svh,32px);height:100svh;min-height:100svh;
+  .pf-stage{--H:100svh;--px:0px;--py:calc(var(--zoom-bottom) - var(--zoom-w)*var(--frame-hr)/2 - 50svh);--ps:1;--pr:0deg;--w:clamp(120px,min(62vw,34svh),440px);--step:min(calc(var(--w)*1.075),calc(50vw - 10px - var(--w)*.325));--book-width:clamp(80px,9vw,122px);--book-height:calc(var(--book-width)*1.39);--nav-clearance:clamp(14px,3svh,26px);--book-bottom:calc(env(safe-area-inset-bottom,0px) + var(--nav-clearance) + clamp(24px,4svh,40px));--portrait-height:calc(var(--w)*var(--frame-hr));--portrait-half:calc(var(--portrait-height)*.5);--gallery-gap:clamp(18px,4svh,32px);height:100svh;min-height:100svh;
     /* Zoomed portrait: sized to the room between the top controls and the document stack,
        so the frame fills that band instead of using a fixed scale. Height is w * 459/363. */
-    --dossier-h:min(53svh,480px);
+    /* Vertical budget, top to bottom: Return (66px) | portrait band | --zoom-gap | record (--dossier-h) | bottom inset.
+       The record is sized to its content (a paper is ~270px tall, plus nav/caption/stack overhang), clamped so short
+       screens keep a prominent portrait (the paper scrolls) and tall screens don't leave blank parchment. */
+    --dossier-h:clamp(280px,52svh,390px);
+    --stack-tilt:20px;
+    --zoom-gap:clamp(12px,2.2svh,18px);
+    --dossier-bottom:clamp(8px,2svh,14px);
     --zoom-top:calc(env(safe-area-inset-top,0px) + 66px);
-    --zoom-bottom:calc(100svh - env(safe-area-inset-bottom,0px) - 58px - var(--dossier-h) - 18px);
+    --zoom-bottom:calc(100svh - env(safe-area-inset-bottom,0px) - var(--dossier-bottom) - var(--dossier-h) - var(--zoom-gap));
     --zoom-h:calc(var(--zoom-bottom) - var(--zoom-top));
-    --zoom-w:max(88px,min(calc(var(--zoom-h)/var(--frame-hr)),74vw,420px))}
+    --zoom-w:max(88px,min(calc(var(--zoom-h)/var(--frame-hr)),80vw,420px))}
   .pf-stage[data-zoomed="false"] .pf-track{top:calc(50svh - var(--portrait-half) - clamp(0px,8svh,64px) - var(--nav-clearance)*.5);height:var(--portrait-height)}
   .pf-stage[data-zoomed="false"] .pf-portrait{transform:translate3d(calc(var(--d)*var(--step)),0,0) scale(max(.45,calc(1 - var(--a)*.35)))}
   .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="false"]{visibility:visible;transition:transform 420ms var(--ease),width 420ms var(--ease),opacity 240ms ease}
   .pf-stage[data-zoomed="true"] .pf-portrait[data-zoom="true"]{width:var(--zoom-w);transition:transform 850ms var(--ease),width 850ms var(--ease),opacity 500ms ease}
   .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="true"]{visibility:hidden;opacity:0;pointer-events:none;transition:transform 420ms var(--ease),opacity 180ms ease}
-  .pf-dossier{top:auto;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);left:10px;width:auto;height:var(--dossier-h);transform:translateY(calc(100% + 50svh)) rotate(0)}
+  .pf-dossier{top:auto;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--dossier-bottom));left:10px;display:grid;grid-template-rows:minmax(0,1fr) 44px;gap:4px;width:auto;height:var(--dossier-h);transform:translateY(calc(100% + 50svh)) rotate(0)}
   .pf-dossier[data-open="true"]{transform:translateY(0) rotate(0)}
-  .pf-paper-stack{height:calc(100% - 44px)}
+  .pf-dossier-stack{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;min-height:0}
+  .pf-paper-stack{height:auto;min-height:0;margin-bottom:var(--stack-tilt)}
+  /* If the paper is shorter than its content, the active page scrolls instead of clipping (any mobile height). */
+  .pf-paper[data-active="true"]{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+  .pf-paper-content{height:auto;min-height:100%}
   .pf-paper{width:calc(100% - 60px);transform:translate3d(calc(var(--depth)*12px),calc(var(--depth)*4px),0) rotate(calc(var(--depth)*.35deg))}
-  .pf-paper-content{padding:18px 24px}
+  .pf-paper-content{padding:clamp(12px,2.2svh,18px) 24px}
   .pf-paper-kicker{font-size:9px;letter-spacing:.1em}
-  .pf-paper-rule{margin-top:10px}
-  .pf-paper-category{margin-top:16px;font-size:9px}
+  .pf-paper-rule{margin-top:clamp(6px,1.3svh,10px)}
+  .pf-paper-category{margin-top:clamp(8px,2svh,16px);font-size:9px}
   .pf-paper-title{font-size:clamp(25px,7vw,32px)}
   .pf-paper-id{margin-top:9px;font-size:9px}
-  .pf-paper-copy{margin-top:16px;padding-top:11px;font-size:15px;line-height:1.6}
-  .pf-paper-note{margin-top:auto;margin-bottom:14px;font-size:12px}
+  .pf-paper-copy{margin-top:clamp(8px,2svh,16px);padding-top:clamp(7px,1.4svh,11px);font-size:15px;line-height:1.6}
+  .pf-paper-note{margin-top:auto;margin-bottom:clamp(6px,1.7svh,14px);font-size:12px}
   .pf-paper-foot{padding-top:8px;font-size:9px;letter-spacing:.1em}
-  .pf-paper-caption{display:block;margin:5px 0 0;color:rgba(255,253,208,.72);font-size:9px;letter-spacing:.12em;text-align:center;text-transform:uppercase}
-  .pf-document-index{display:flex;justify-content:center;gap:clamp(6px,3vw,16px);height:40px;margin-top:4px}
-  .pf-document-index button{position:relative;min-width:40px;min-height:40px;padding:0 8px;border:0;background:transparent;color:rgba(255,253,208,.65);font-size:10px;letter-spacing:.1em;cursor:pointer}
+  .pf-paper-caption{display:block;margin:0;color:rgba(255,253,208,.72);font-size:9px;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+  .pf-document-index{display:flex;justify-content:center;gap:clamp(6px,3vw,16px);height:44px;margin:0}
+  .pf-document-index button{position:relative;min-width:44px;min-height:44px;padding:0 8px;border:0;background:transparent;color:rgba(255,253,208,.65);font-size:10px;letter-spacing:.1em;cursor:pointer}
   .pf-document-index button[aria-current="page"]{color:var(--mimosa)}
   .pf-document-index button[aria-current="page"]::after{content:"";position:absolute;right:8px;bottom:4px;left:8px;height:1px;background:var(--burnt-orange)}
   .pf-back{top:calc(env(safe-area-inset-top,0px) + 10px)}
