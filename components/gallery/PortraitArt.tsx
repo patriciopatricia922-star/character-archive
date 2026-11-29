@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import type { PortraitData } from "../../data/portraits";
 
 type Props = { data: PortraitData; seed: number };
@@ -7,7 +7,10 @@ type Props = { data: PortraitData; seed: number };
 // Memoised: Gallery re-renders on every hover change and renders this ~30 times for the wall plus once per
 // portrait; the props (a stable data object and a number) rarely change, so those renders can be skipped.
 function PortraitArt({ data, seed }: Props) {
-  if (data.image) {
+  // A missing or broken file falls back to the same painted silhouette used when no image is given, so the
+  // frame never shows a broken-image icon. Remembering the failed URL (not a flag) lets a new image retry.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  if (data.image && failedImage !== data.image) {
     // eslint-disable-next-line @next/next/no-img-element
     return (
       <img
@@ -19,6 +22,7 @@ function PortraitArt({ data, seed }: Props) {
         className="pf-art"
         onContextMenu={(event) => event.preventDefault()}
         onDragStart={(event) => event.preventDefault()}
+        onError={() => setFailedImage(data.image ?? null)}
       />
     );
   }

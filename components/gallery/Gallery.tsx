@@ -165,6 +165,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     [n]
   );
   const open = () => {
+    if (n === 0) return;
     setFlickering(false);
     // The settings button and panel unmount while zoomed; close the panel so it does not reappear on return.
     setSettingsOpen(false);
@@ -555,7 +556,8 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   };
 
   const lit = zoomed ? index : hover ?? index;
-  const litId = arrangedPortraits[lit].id;
+  // With no portraits there is nothing to index into; the gallery still renders (empty) instead of throwing.
+  const litId = arrangedPortraits[lit]?.id;
 
   return (
     <>
@@ -590,7 +592,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
       >
         <div className="pf-par-bg">
           <div className="pf-wall" style={{ transform: `translate3d(${-index * 14}px,0,0)` }} aria-hidden="true">
-            {Array.from({ length: WALL_CELLS }, (_, c) => {
+            {Array.from({ length: n > 0 ? WALL_CELLS : 0 }, (_, c) => {
               const p = arrangedPortraits[c % n];
               return (
                 <div
@@ -657,7 +659,9 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
           })}
         </div>
 
-        <Dossier key={arrangedPortraits[index].id} open={zoomed} portraitId={arrangedPortraits[index].id} />
+        {arrangedPortraits[index] && (
+          <Dossier key={arrangedPortraits[index].id} open={zoomed} portraitId={arrangedPortraits[index].id} />
+        )}
 
         {!zoomed && (
           <div

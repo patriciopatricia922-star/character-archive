@@ -78,6 +78,97 @@ function guildInitials(name: string): string {
     .toUpperCase();
 }
 
+// If an image file is missing or fails to load, the page falls back to what it already shows when there is no
+// image (initials, monogram, "Portrait not filed") instead of a broken-image icon. The failed URL is remembered,
+// not a flag, so a changed src is tried again.
+function useImageFailed(src: string | undefined) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  return [src !== undefined && failedSrc === src, () => setFailedSrc(src ?? null)] as const;
+}
+
+function EmblemThumb({ guild }: { guild: GuildRecord }) {
+  const emblem = guild.emblem;
+  const [failed, onError] = useImageFailed(emblem?.src);
+  if (!emblem || failed) return <>{guildInitials(guild.name)}</>;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={emblem.src}
+      alt=""
+      width={1280}
+      height={1280}
+      decoding="async"
+      style={{ transform: `scale(${guild.emblemScale ?? 1})` }}
+      onError={onError}
+    />
+  );
+}
+
+function GuildEmblemMark({ guild }: { guild: GuildRecord }) {
+  const emblem = guild.emblem;
+  const [failed, onError] = useImageFailed(emblem?.src);
+  if (!emblem || failed) {
+    return (
+      <p className="guildLedgerGuildMonogram" aria-hidden="true">
+        {guildInitials(guild.name)}
+      </p>
+    );
+  }
+  return (
+    <div className="guildLedgerGuildMark">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={emblem.src}
+        alt={emblem.alt ?? `${guild.name} emblem`}
+        width={1280}
+        height={1280}
+        decoding="async"
+        style={{ transform: `scale(${guild.emblemScale ?? 1})` }}
+        onError={onError}
+      />
+    </div>
+  );
+}
+
+function MemberPortrait({
+  member,
+  showCaption = false,
+}: {
+  member: GuildMemberRecord;
+  showCaption?: boolean;
+}) {
+  const portrait = member.portrait;
+  const [failed, onError] = useImageFailed(portrait?.src);
+  if (!portrait || failed) {
+    return (
+      <figcaption className="guildLedgerPortraitMissing">
+        Portrait not filed
+      </figcaption>
+    );
+  }
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className="guildLedgerPortraitImage"
+        src={portrait.src}
+        alt={portrait.alt ?? member.fullName}
+        width={1080}
+        height={1080}
+        decoding="async"
+        loading="lazy"
+        data-fit={portrait.fit ?? "contain"}
+        onError={onError}
+      />
+      {showCaption && portrait.alt && (
+        <figcaption className="guildLedgerPortraitCaption">
+          {portrait.alt}
+        </figcaption>
+      )}
+    </>
+  );
+}
+
 type PageProps = {
   spread: GuildLedgerSpread;
   spreadIndex: number;
@@ -184,21 +275,7 @@ const LedgerPage = memo(function LedgerPage({
                       onClick={() => onSelectGuild(guild.id)}
                     >
                       <span className="guildLedgerEmblem" aria-hidden="true">
-                        {guild.emblem ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={guild.emblem.src}
-                            alt=""
-                            width={1280}
-                            height={1280}
-                            decoding="async"
-                            style={{
-                              transform: `scale(${guild.emblemScale ?? 1})`,
-                            }}
-                          />
-                        ) : (
-                          guildInitials(guild.name)
-                        )}
+                        <EmblemThumb guild={guild} />
                       </span>
                       <span className="guildLedgerEntryText">
                         <span className="guildLedgerEntryName">{guild.name}</span>
@@ -246,21 +323,7 @@ const LedgerPage = memo(function LedgerPage({
                     onClick={() => onSelectGuild(guild.id)}
                   >
                     <span className="guildLedgerEmblem" aria-hidden="true">
-                      {guild.emblem ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={guild.emblem.src}
-                          alt=""
-                          width={1280}
-                          height={1280}
-                          decoding="async"
-                          style={{
-                            transform: `scale(${guild.emblemScale ?? 1})`,
-                          }}
-                        />
-                      ) : (
-                        guildInitials(guild.name)
-                      )}
+                      <EmblemThumb guild={guild} />
                     </span>
                     <span className="guildLedgerEntryText">
                       <span className="guildLedgerEntryName">{guild.name}</span>
@@ -292,25 +355,7 @@ const LedgerPage = memo(function LedgerPage({
           <div className="guildLedgerPageContent">
             {pageHeader}
             <p className="guildLedgerSectionLabel">Guild record</p>
-            {guild.emblem ? (
-              <div className="guildLedgerGuildMark">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={guild.emblem.src}
-                  alt={guild.emblem.alt ?? `${guild.name} emblem`}
-                  width={1280}
-                  height={1280}
-                  decoding="async"
-                  style={{
-                    transform: `scale(${guild.emblemScale ?? 1})`,
-                  }}
-                />
-              </div>
-            ) : (
-              <p className="guildLedgerGuildMonogram" aria-hidden="true">
-                {guildInitials(guild.name)}
-              </p>
-            )}
+            <GuildEmblemMark guild={guild} />
             <h2 id={headingId}>
               {guild.name}
             </h2>
@@ -383,25 +428,7 @@ const LedgerPage = memo(function LedgerPage({
         <div className="guildLedgerPageContent guildLedgerPageContent--mobile">
           {pageHeader}
           <p className="guildLedgerSectionLabel">Guild record</p>
-          {guild.emblem ? (
-            <div className="guildLedgerGuildMark">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={guild.emblem.src}
-                alt={guild.emblem.alt ?? `${guild.name} emblem`}
-                width={1280}
-                height={1280}
-                decoding="async"
-                style={{
-                  transform: `scale(${guild.emblemScale ?? 1})`,
-                }}
-              />
-            </div>
-          ) : (
-            <p className="guildLedgerGuildMonogram" aria-hidden="true">
-              {guildInitials(guild.name)}
-            </p>
-          )}
+          <GuildEmblemMark guild={guild} />
           <h2 id={headingId}>
             {guild.name}
           </h2>
@@ -454,28 +481,7 @@ const LedgerPage = memo(function LedgerPage({
               {member.fullName}
             </h2>
             <figure className="guildLedgerPortrait">
-              {member.portrait ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  className="guildLedgerPortraitImage"
-                  src={member.portrait.src}
-                  alt={member.portrait.alt ?? member.fullName}
-                  width={1080}
-                  height={1080}
-                  decoding="async"
-                  loading="lazy"
-                  data-fit={member.portrait.fit ?? "contain"}
-                />
-              ) : (
-                <figcaption className="guildLedgerPortraitMissing">
-                  Portrait not filed
-                </figcaption>
-              )}
-              {member.portrait && member.portrait.alt && (
-                <figcaption className="guildLedgerPortraitCaption">
-                  {member.portrait.alt}
-                </figcaption>
-              )}
+              <MemberPortrait member={member} showCaption />
             </figure>
             <p className="guildLedgerPortraitAffiliation">{guild.name}</p>
             {isNonEmpty(member.referenceId) && (
@@ -575,23 +581,7 @@ const LedgerPage = memo(function LedgerPage({
             {member.fullName}
           </h2>
           <figure className="guildLedgerPortrait guildLedgerPortrait--mobile">
-            {member.portrait ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                className="guildLedgerPortraitImage"
-                src={member.portrait.src}
-                alt={member.portrait.alt ?? member.fullName}
-                width={1080}
-                height={1080}
-                decoding="async"
-                loading="lazy"
-                data-fit={member.portrait.fit ?? "contain"}
-              />
-            ) : (
-              <figcaption className="guildLedgerPortraitMissing">
-                Portrait not filed
-              </figcaption>
-            )}
+            <MemberPortrait member={member} />
           </figure>
           <span className="guildLedgerRule" aria-hidden="true" />
           <dl className="guildLedgerFields">
