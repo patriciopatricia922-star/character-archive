@@ -115,7 +115,8 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const [flickering, setFlickering] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
   const [enteringBook, setEnteringBook] = useState(false);
-  const drag = useRef({ x: 0, active: false, moved: false });
+  const drag = useRef({ x: 0, y: 0, active: false, moved: false });
+  const returnRef = useRef<HTMLButtonElement>(null);
   const entryTouchStart = useRef<{ x: number; y: number } | null>(null);
   const bookEntryTimeout = useRef<number | null>(null);
   const bookEntryStarted = useRef(false);
@@ -143,9 +144,22 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   );
   const open = () => {
     setFlickering(false);
+    // The settings button and panel unmount while zoomed; close the panel so it does not reappear on return.
+    setSettingsOpen(false);
     setZoomed(true);
     onSelect?.(arrangedPortraits[index].id);
   };
+
+  // Every way out of the zoomed view (Return, Escape, tapping away, tapping the portrait) ends here, so focus
+  // goes back to the current portrait instead of falling to the page when the Return button becomes inert.
+  const closeZoom = useCallback(() => {
+    setZoomed(false);
+    const stage = stageRef.current;
+    const active = document.activeElement;
+    if (stage && (!active || active === document.body || stage.contains(active))) {
+      stage.querySelectorAll<HTMLElement>(".pf-portrait")[index]?.focus({ preventScroll: true });
+    }
+  }, [index]);
 
   const saveSettings = (nextSettings: ExhibitionSettings) => {
     setSettings(nextSettings);
@@ -179,6 +193,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const enterBook = useCallback(() => {
     if (bookEntryStarted.current) return;
     bookEntryStarted.current = true;
+    setSettingsOpen(false);
     setEnteringBook(true);
 
     const reducedMotion =
@@ -403,14 +418,20 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setZoomed(false);
-      else if (zoomed) return;
+      if (e.key === "Escape") {
+        if (zoomed) closeZoom();
+      } else if (zoomed) return;
       else if (e.key === "ArrowRight") step(1);
       else if (e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [zoomed, step]);
+  }, [zoomed, step, closeZoom]);
+
+  // The Return button is inert until the view is zoomed, so move focus to it once it can take it.
+  useEffect(() => {
+    if (zoomed) returnRef.current?.focus({ preventScroll: true });
+  }, [zoomed]);
 
   // Desktop-only camera drift. Three layers (background, paper stack, portrait) ease toward the
   // pointer at different strengths. The rAF loop only runs while values are still settling.
@@ -479,7 +500,8 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   }, []);
 
   const onPointerDown = (e: PointerEvent) => {
-    if (!zoomed) drag.current = { x: e.clientX, active: true, moved: false };
+    // Always clear `moved`, so a drag made earlier cannot swallow a later click.
+    drag.current = { x: e.clientX, y: e.clientY, active: !zoomed, moved: false };
   };
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
@@ -490,7 +512,9 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     if (!d.active) return;
     d.active = false;
     const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    const dy = e.clientY - d.y;
+    // A mostly vertical stroke is the swipe-up-to-enter gesture, not a gallery step.
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
   };
   const onWheel = (e: WheelEvent) => {
     if (zoomed) return;
@@ -501,9 +525,9 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     step(d > 0 ? 1 : -1);
   };
 
-  const pick = (i: number) => {
-    if (drag.current.moved) return;
-    if (zoomed) setZoomed(false);
+  const pick = (i: number, fromKeyboard = false) => {
+    if (!fromKeyboard && drag.current.moved) return;
+    if (zoomed) closeZoom();
     else if (i === index) open();
     else setIndex(i);
   };
@@ -540,7 +564,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
         onTouchEnd={onEntryTouchEnd}
         onTouchCancel={() => (entryTouchStart.current = null)}
         onWheel={onWheel}
-        onClick={() => zoomed && setZoomed(false)}
+        onClick={() => zoomed && closeZoom()}
       >
         <div className="pf-par-bg">
           <div className="pf-wall" style={{ transform: `translate3d(${-index * 14}px,0,0)` }} aria-hidden="true">
@@ -596,7 +620,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 type="button"
                 className="pf-portrait"
                 aria-label={`Portrait ${i + 1} of ${n}`}
-                tabIndex={a > 3 ? -1 : 0}
+                tabIndex={a > 3 || (zoomed && i !== index) ? -1 : 0}
                 data-lit={i === lit}
                 data-zoom={zoomed && i === index}
                 data-hidden={a > 3}
@@ -606,7 +630,8 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 onPointerLeave={() => setHover(null)}
                 onClick={(e) => {
                   e.stopPropagation();
-                  pick(i);
+                  // detail is 0 for Enter/Space, which have no pointer drag to filter out.
+                  pick(i, e.detail === 0);
                 }}
               >
                 <PortraitArt data={p} seed={i} />
@@ -648,7 +673,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
           </div>
         )}
 
-        <div className="pf-dots">
+        <div className="pf-dots" inert={zoomed}>
           {arrangedPortraits.map((p, i) => (
             <button
               key={p.id}
@@ -665,11 +690,14 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
         </div>
 
         <button
+          ref={returnRef}
           type="button"
           className="pf-back"
+          aria-label="Return to portrait gallery"
+          inert={!zoomed}
           onClick={(e) => {
             e.stopPropagation();
-            setZoomed(false);
+            closeZoom();
           }}
         >
           Return
@@ -715,6 +743,9 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                   event.stopPropagation();
                   setSettingsOpen(false);
                   settingsButtonRef.current?.focus();
+                } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                  // Same as the music player: arrows here must not also step the portrait gallery.
+                  event.stopPropagation();
                 }
               }}
             >

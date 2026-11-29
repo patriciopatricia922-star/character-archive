@@ -150,11 +150,26 @@
 .pf-stage[data-zoomed="false"] .pf-dot:hover::before{background:var(--yellow-orange)}
 .pf-stage[data-zoomed="true"] .pf-dots{opacity:0;pointer-events:none}
 
-.pf-back{position:absolute;z-index:30;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 16px);min-height:44px;padding:0 18px;border:1px solid rgba(255,202,75,.55);background:rgba(16,13,12,.78);color:var(--mimosa);font-size:12px;letter-spacing:.1em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 350ms ease 180ms,border-color 250ms ease}
+.pf-back{position:absolute;z-index:30;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 16px);min-height:44px;padding:0 18px;border:1px solid rgba(255,202,75,.55);background:rgba(16,13,12,.78);color:var(--mimosa);font-size:12px;letter-spacing:.1em;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 350ms ease 180ms,border-color 250ms ease,transform 120ms ease}
 .pf-back:hover{border-color:var(--yellow-orange);color:var(--yellow-orange)}
 .pf-stage[data-zoomed="true"] .pf-back{opacity:1;pointer-events:auto}
-.pf-portrait:focus-visible,.pf-dot:focus-visible,.pf-back:focus-visible{outline:1px solid var(--mimosa);outline-offset:4px}
+.pf-portrait:focus-visible,.pf-dot:focus-visible,.pf-back:focus-visible{outline:2px solid var(--mimosa);outline-offset:4px}
 .pf-back:focus-visible{outline:2px solid var(--yellow-orange)}
+
+/* Pressed states. Hover alone is mouse-only, so touch and keyboard users got no acknowledgement of a press. */
+.pf-back:active{border-color:var(--cream);color:var(--cream);transform:scale(.97)}
+.pf-stage[data-zoomed] .pf-dot:active::before{background:var(--cream)}
+.pf-stage[data-zoomed="false"] .pf-portrait:active{filter:brightness(1.12)}
+.pf-document-index button:active{color:var(--cream)}
+@media(hover:hover){.pf-paper[data-active="false"]:hover{box-shadow:0 18px 44px rgba(0,0,0,.4),inset 0 0 0 5px rgba(255,202,75,.3)}}
+.pf-np-button:active:not(:disabled){background:rgba(23,26,33,.2)}
+.pf-settings-button:active .pf-settings-icon{opacity:1;transform:scale(.94)}
+.pf-effects-actions button:active{background:rgba(143,58,0,.2)}
+.pf-effects-actions button:last-child:active{background:#7a3200}
+
+/* Dots are 22px, too small for a thumb. Grow the touch area vertically only; the negative margin keeps the visible
+   dots where they were, and the book (z-index 12) still sits above the extra area. */
+@media(pointer:coarse){.pf-dot{height:44px;margin-block:-11px}}
 
 .pf-settings-button{position:fixed;z-index:40;top:calc(env(safe-area-inset-top,0px) + 16px);right:max(16px,env(safe-area-inset-right,0px));display:grid;width:42px;height:42px;padding:0;place-items:center;border:0;border-radius:0;background:transparent;cursor:pointer}
 .pf-settings-icon{display:block;width:22px;height:22px;filter:brightness(0) invert(1);opacity:.82;transition:opacity 240ms ease,transform 240ms ease}
