@@ -95,6 +95,28 @@ const DUST_PARTICLES = [
   { x: 97, y: 64, size: 1.1, duration: 59, delay: -46, drift: -8, alpha: 0.08 },
 ] as const;
 
+// The particles never change, so the layer is built once. Gallery re-renders on every hover and step, and a
+// constant element lets React skip diffing 30 spans and their seven style variables each time.
+const DUST_LAYER = (
+  <div className="pf-dust-layer" aria-hidden="true">
+    {DUST_PARTICLES.map((particle, i) => (
+      <span
+        key={i}
+        className="pf-dust"
+        style={{
+          "--x": `${particle.x}%`,
+          "--y": `${particle.y}%`,
+          "--size": `${particle.size}px`,
+          "--duration": `${particle.duration}s`,
+          "--delay": `${particle.delay}s`,
+          "--drift": `${particle.drift}px`,
+          "--alpha": particle.alpha,
+        } as CSSProperties}
+      />
+    ))}
+  </div>
+);
+
 export default function Gallery({ portraits = defaultPortraits, onSelect }: Props) {
   const arrangedPortraits = useMemo(
     () => placePortraitsCenterOutward(portraits),
@@ -591,23 +613,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
           <div className="pf-pool" />
         </div>
 
-        <div className="pf-dust-layer" aria-hidden="true">
-          {DUST_PARTICLES.map((particle, i) => (
-            <span
-              key={i}
-              className="pf-dust"
-              style={{
-                "--x": `${particle.x}%`,
-                "--y": `${particle.y}%`,
-                "--size": `${particle.size}px`,
-                "--duration": `${particle.duration}s`,
-                "--delay": `${particle.delay}s`,
-                "--drift": `${particle.drift}px`,
-                "--alpha": particle.alpha,
-              } as CSSProperties}
-            />
-          ))}
-        </div>
+        {DUST_LAYER}
 
         <div className="pf-track">
           {arrangedPortraits.map((p, i) => {

@@ -1,9 +1,12 @@
+import { memo } from "react";
 import type { PortraitData } from "../../data/portraits";
 
 type Props = { data: PortraitData; seed: number };
 
 // Renders real artwork if provided, otherwise a painted-style placeholder silhouette.
-export default function PortraitArt({ data, seed }: Props) {
+// Memoised: Gallery re-renders on every hover change and renders this ~30 times for the wall plus once per
+// portrait; the props (a stable data object and a number) rarely change, so those renders can be skipped.
+function PortraitArt({ data, seed }: Props) {
   if (data.image) {
     // eslint-disable-next-line @next/next/no-img-element
     return (
@@ -37,3 +40,5 @@ export default function PortraitArt({ data, seed }: Props) {
     </svg>
   );
 }
+
+export default memo(PortraitArt);

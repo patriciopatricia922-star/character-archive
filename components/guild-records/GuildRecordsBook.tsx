@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  memo,
   useCallback,
   useEffect,
   useId,
@@ -87,7 +88,10 @@ type PageProps = {
   onReturnToIndex: () => void;
 };
 
-function LedgerPage({
+// Memoised: every page-turn render (start, animating flag, finish) used to re-render all seven mounted pages,
+// including the four on the turning leaf, right as the flip begins. With stable callbacks and spreads the pages
+// are skipped unless their own props change.
+const LedgerPage = memo(function LedgerPage({
   spread,
   spreadIndex,
   totalSpreads,
@@ -187,6 +191,7 @@ function LedgerPage({
                             alt=""
                             width={1280}
                             height={1280}
+                            decoding="async"
                             style={{
                               transform: `scale(${guild.emblemScale ?? 1})`,
                             }}
@@ -248,6 +253,7 @@ function LedgerPage({
                           alt=""
                           width={1280}
                           height={1280}
+                          decoding="async"
                           style={{
                             transform: `scale(${guild.emblemScale ?? 1})`,
                           }}
@@ -294,6 +300,7 @@ function LedgerPage({
                   alt={guild.emblem.alt ?? `${guild.name} emblem`}
                   width={1280}
                   height={1280}
+                  decoding="async"
                   style={{
                     transform: `scale(${guild.emblemScale ?? 1})`,
                   }}
@@ -384,6 +391,7 @@ function LedgerPage({
                 alt={guild.emblem.alt ?? `${guild.name} emblem`}
                 width={1280}
                 height={1280}
+                decoding="async"
                 style={{
                   transform: `scale(${guild.emblemScale ?? 1})`,
                 }}
@@ -454,6 +462,7 @@ function LedgerPage({
                   alt={member.portrait.alt ?? member.fullName}
                   width={1080}
                   height={1080}
+                  decoding="async"
                   loading="lazy"
                   data-fit={member.portrait.fit ?? "contain"}
                 />
@@ -574,6 +583,7 @@ function LedgerPage({
                 alt={member.portrait.alt ?? member.fullName}
                 width={1080}
                 height={1080}
+                decoding="async"
                 loading="lazy"
                 data-fit={member.portrait.fit ?? "contain"}
               />
@@ -786,7 +796,7 @@ function LedgerPage({
       </div>
     </article>
   );
-}
+});
 
 function guildsForIndex(spread: GuildLedgerSpread): readonly GuildRecord[] {
   return spread.kind === "index" ? spread.guilds : [];
@@ -1203,19 +1213,27 @@ export default function GuildRecordsBook({
     finishPageTurn();
   };
 
-  const navigateToGuild = (guildId: string) => {
-    const targetIndex = spreadIndices.get(getGuildSpreadId(guildId));
-    if (targetIndex !== undefined) beginPageTurn(targetIndex);
-  };
+  // Stable between renders (they only change with beginPageTurn), so memoised pages are not re-rendered
+  // by the page-turn state updates.
+  const navigateToGuild = useCallback(
+    (guildId: string) => {
+      const targetIndex = spreadIndices.get(getGuildSpreadId(guildId));
+      if (targetIndex !== undefined) beginPageTurn(targetIndex);
+    },
+    [beginPageTurn, spreadIndices],
+  );
 
-  const navigateToMember = (guildId: string, memberId: string) => {
-    const targetIndex = spreadIndices.get(
-      getMemberSpreadId(guildId, memberId),
-    );
-    if (targetIndex !== undefined) beginPageTurn(targetIndex);
-  };
+  const navigateToMember = useCallback(
+    (guildId: string, memberId: string) => {
+      const targetIndex = spreadIndices.get(
+        getMemberSpreadId(guildId, memberId),
+      );
+      if (targetIndex !== undefined) beginPageTurn(targetIndex);
+    },
+    [beginPageTurn, spreadIndices],
+  );
 
-  const navigateToIndex = () => beginPageTurn(0);
+  const navigateToIndex = useCallback(() => beginPageTurn(0), [beginPageTurn]);
   const currentSpread = spreads[activeSpreadIndex] ?? {
     id: "index",
     kind: "index" as const,
