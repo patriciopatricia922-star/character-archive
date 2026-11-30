@@ -170,9 +170,13 @@ export const guildRecords: readonly GuildRecord[] = [
           alt: "Portrait of Cael",
           fit: "cover",
         },
-        occupation: "Guild librarian",
+        occupation: "Guild Librarian",
         origin: "Genasi Air",
-        rank: "Guild leader",
+        rank: "Guild Leader",
+        description:
+          "Approachable and well read, Cael is a capable strategist with a lasting interest in learning and discovery. He stepped up to lead the guild when it was needed, though it was not a role he particularly wanted. He chose librarianship for his love of books and knowledge, and for the service it lets him give to his community.",
+        remarks:
+          "Not suited to close combat, and often unsure how unfamiliar devices work. Keeps scraps and small trinkets that may prove useful; many do not.",
       },
     ],
   },
