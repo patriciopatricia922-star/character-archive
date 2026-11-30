@@ -104,6 +104,11 @@
 /* One light for the whole portrait: unlit portraits dim as a single object (frame and artwork together) with a brightness
    filter, which also respects the frame's transparent edges. The lit one (centre, hovered, focused) returns to full brightness. */
 .pf-stage[data-zoomed="false"] .pf-portrait:not([data-lit="true"]):not(:focus-visible):not(:active){filter:brightness(.2)}
+/* The selected (centre) portrait keeps a little more light while another portrait holds the light, so the visitor can still see what is selected. Same filter, same object: no second light. */
+.pf-stage[data-zoomed="false"] .pf-portrait[aria-current="true"]:not([data-lit="true"]):not(:focus-visible):not(:active){filter:brightness(.34)}
+/* Approach: a hovered (fine pointer) or keyboard-focused portrait rises a few pixels. Individual `translate` composes with the stagger transform, so layout, order and the stagger are untouched. */
+.pf-stage[data-zoomed="false"] .pf-portrait:focus-visible{translate:0 calc(var(--portrait-height)*-.014)}
+@media (hover:hover) and (pointer:fine){.pf-stage[data-zoomed="false"] .pf-portrait:hover{translate:0 calc(var(--portrait-height)*-.014)}}
 @property --lx{syntax:"<percentage>";inherits:false;initial-value:50%}
 @property --ly{syntax:"<percentage>";inherits:false;initial-value:30%}
 .pf-spot{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 135% 110% at var(--lx,50%) var(--ly,30%),rgba(255,236,190,.34) 0%,rgba(255,206,130,.2) 30%,rgba(255,174,66,.075) 60%,rgba(255,174,66,0) 100%);transition:opacity 600ms ease,--lx 700ms ease-out,--ly 700ms ease-out}
@@ -114,7 +119,7 @@
 .pf-track{position:absolute;inset:0;display:grid;place-items:center}
 .pf-stage[data-zoomed="false"] .pf-track{top:max(calc(50svh - var(--portrait-half) - clamp(0px,8svh,72px)),var(--track-min-top,0px));right:0;bottom:auto;left:0;height:var(--portrait-height)}
 .pf-stage[data-zoomed="true"] .pf-track{top:0;bottom:0;height:auto}
-.pf-portrait{grid-area:1/1;position:relative;width:var(--w);aspect-ratio:var(--frame-ratio);padding:0;border:0;background:transparent;cursor:pointer;overflow:hidden;z-index:calc(10 - var(--a));transform:translate3d(calc(var(--d)*var(--step)),calc(var(--odd,0)*var(--stagger)),0) scale(max(.42,calc(1 - var(--a)*.16)));transition:transform 750ms var(--ease),opacity 500ms ease,filter 600ms ease;will-change:transform}
+.pf-portrait{grid-area:1/1;position:relative;width:var(--w);aspect-ratio:var(--frame-ratio);padding:0;border:0;background:transparent;cursor:pointer;overflow:hidden;z-index:calc(10 - var(--a));transform:translate3d(calc(var(--d)*var(--step)),calc(var(--odd,0)*var(--stagger)),0) scale(max(.42,calc(1 - var(--a)*.16)));transition:transform 750ms var(--ease),opacity 500ms ease,filter 600ms ease,translate 350ms var(--ease),scale 160ms ease-out;will-change:transform}
 .pf-portrait>.pf-art{position:absolute;top:var(--art-top);left:var(--art-left);width:var(--art-w);height:var(--art-h);object-fit:cover;object-position:50% 28%}
 .pf-portrait[data-hidden="true"]{opacity:0;pointer-events:none}
 .pf-photo-frame{position:absolute;top:var(--frame-img-t);left:var(--frame-img-l);width:var(--frame-img-w);height:var(--frame-img-h);max-width:none;object-fit:fill;pointer-events:none;z-index:2}
@@ -130,12 +135,12 @@
 .pf-paper[data-active="true"]{box-shadow:0 22px 48px rgba(0,0,0,.45),inset 0 0 0 5px rgba(255,202,75,.18);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .pf-paper:focus-visible,.pf-document-index button:focus-visible{outline:2px solid var(--burnt-orange);outline-offset:3px}
 .pf-paper-content{position:relative;display:flex;flex-direction:column;width:100%;height:auto;min-height:100%;padding:clamp(22px,3.2vw,46px) clamp(24px,4vw,58px);pointer-events:none}
-.pf-paper-kicker{display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--muted-ink);font-size:9px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.pf-paper-kicker{display:flex;align-items:center;justify-content:space-between;gap:16px;color:var(--muted-ink);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
 .pf-paper-rule{display:block;height:1px;margin-top:15px;background:linear-gradient(90deg,var(--burnt-orange),rgba(204,85,0,.18) 68%,transparent)}
 .pf-paper-category{margin-top:clamp(22px,3.8vh,40px);color:#8f3a00;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
-.pf-paper-title{display:block;margin-top:8px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(29px,3.8vw,48px);font-weight:400;line-height:1.12;letter-spacing:-.025em;overflow-wrap:anywhere}
+.pf-paper-title{display:block;margin-top:8px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(29px,3.8vw,48px);font-weight:400;line-height:1.12;letter-spacing:-.025em;overflow-wrap:anywhere;text-wrap:balance}
 .pf-paper-id{display:block;margin-top:13px;color:var(--muted-ink);font-size:10px;letter-spacing:.1em;text-transform:uppercase;overflow-wrap:anywhere}
-.pf-paper-copy{display:block;max-width:38ch;margin-top:clamp(24px,4.2vh,42px);padding-top:15px;border-top:1px solid rgba(44,37,32,.24);font-family:Georgia,"Times New Roman",serif;font-size:clamp(15px,1.35vw,18px);line-height:1.7;overflow-wrap:anywhere}
+.pf-paper-copy{display:block;max-width:38ch;margin-top:clamp(24px,4.2vh,42px);padding-top:15px;border-top:1px solid rgba(44,37,32,.24);font-family:Georgia,"Times New Roman",serif;font-size:clamp(15px,1.35vw,18px);line-height:1.7;overflow-wrap:anywhere;text-wrap:pretty}
 .pf-paper-note{align-self:flex-end;margin-top:auto;margin-bottom:clamp(16px,2.2vh,22px);color:#8f3a00;font-family:"Segoe Print","Bradley Hand",cursive;font-size:13px;line-height:1.4;overflow-wrap:anywhere;transform:rotate(-3deg)}
 .pf-paper-foot{margin-top:0;padding-top:12px;border-top:1px solid rgba(44,37,32,.18);color:var(--muted-ink);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
 .pf-paper-edge{position:absolute;top:50%;right:2px;color:#8f3a00;font-size:10px;letter-spacing:.1em;writing-mode:vertical-rl;transform:translateY(-50%) rotate(180deg)}
@@ -169,7 +174,7 @@
 /* Pressed states. Hover alone is mouse-only, so touch and keyboard users got no acknowledgement of a press. */
 .pf-back:active{border-color:var(--cream);color:var(--cream);transform:scale(.97)}
 .pf-stage[data-zoomed] .pf-dot:active::before{background:var(--cream)}
-.pf-stage[data-zoomed="false"] .pf-portrait:active{filter:brightness(1.12)}
+.pf-stage[data-zoomed="false"] .pf-portrait:active{scale:.985}
 .pf-document-index button:active{color:var(--cream)}
 @media(hover:hover){.pf-paper[data-active="false"]:hover{box-shadow:0 18px 44px rgba(0,0,0,.4),inset 0 0 0 5px rgba(255,202,75,.3)}}
 .pf-np-button:active:not(:disabled){background:rgba(23,26,33,.2)}
@@ -305,7 +310,7 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
     --zoom-w:max(88px,min(calc(var(--zoom-h)/var(--frame-hr)),80vw,420px))}
   .pf-stage[data-zoomed="false"] .pf-track{top:max(calc(50svh - var(--portrait-half) - clamp(0px,8svh,64px) - var(--nav-clearance)*.5),var(--track-min-top,0px));height:var(--portrait-height)}
   .pf-stage[data-zoomed="false"] .pf-portrait{transform:translate3d(calc(var(--d)*var(--step)),calc(var(--odd,0)*var(--stagger)),0) scale(max(.45,calc(1 - var(--a)*.35)))}
-  .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="false"]{visibility:visible;transition:transform 420ms var(--ease),width 420ms var(--ease),opacity 240ms ease,filter 600ms ease}
+  .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="false"]{visibility:visible;transition:transform 420ms var(--ease),width 420ms var(--ease),opacity 240ms ease,filter 600ms ease,translate 350ms var(--ease),scale 160ms ease-out}
   .pf-stage[data-zoomed="true"] .pf-portrait[data-zoom="true"]{width:var(--zoom-w);transition:transform 850ms var(--ease),width 850ms var(--ease),opacity 500ms ease}
   .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="true"]{visibility:hidden;opacity:0;pointer-events:none;transition:transform 420ms var(--ease),opacity 180ms ease,filter 600ms ease}
   .pf-dossier{top:auto;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--dossier-bottom));left:10px;display:grid;grid-template-rows:minmax(0,1fr) 44px;gap:4px;width:auto;height:var(--dossier-h);transform:translateY(calc(100% + 50svh)) rotate(0)}
@@ -325,7 +330,7 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
   .pf-paper-copy{margin-top:clamp(8px,2svh,16px);padding-top:clamp(7px,1.4svh,11px);font-size:15px;line-height:1.6}
   .pf-paper-note{margin-top:auto;margin-bottom:clamp(6px,1.7svh,14px);font-size:12px}
   .pf-paper-foot{padding-top:8px;font-size:10px;letter-spacing:.1em}
-  .pf-paper-caption{display:block;margin:0;color:rgba(255,253,208,.72);font-size:9px;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+  .pf-paper-caption{display:block;margin:0;color:rgba(255,253,208,.72);font-size:10px;letter-spacing:.12em;text-align:center;text-transform:uppercase}
   .pf-document-index{display:flex;justify-content:center;gap:clamp(6px,3vw,16px);height:44px;margin:0}
   .pf-document-index button{position:relative;min-width:44px;min-height:44px;padding:0 8px;border:0;background:transparent;color:rgba(255,253,208,.65);font-size:10px;letter-spacing:.1em;cursor:pointer}
   .pf-document-index button[aria-current="page"]{color:var(--mimosa)}
