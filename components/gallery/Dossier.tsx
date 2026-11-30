@@ -66,6 +66,7 @@ export default function Dossier({ open, portraitId }: Props) {
                 data-active={active}
                 aria-label={`${document.category}: ${document.title}`}
                 aria-pressed={active}
+                aria-describedby={active ? `pf-paper-copy-${index}` : undefined}
                 onFocus={() => setActiveIndex(index)}
                 onClick={selectDocument(index)}
               >
@@ -78,7 +79,7 @@ export default function Dossier({ open, portraitId }: Props) {
                   <span className="pf-paper-category">{document.category} record</span>
                   <span className="pf-paper-title">{document.title}</span>
                   <span className="pf-paper-id">Reference · {portraitId}</span>
-                  <span className="pf-paper-copy">{document.empty}</span>
+                  <span className="pf-paper-copy" id={`pf-paper-copy-${index}`}>{document.empty}</span>
                   <span className="pf-paper-note">awaiting archive material</span>
                   <span className="pf-paper-foot">Archive copy · {document.category}</span>
                 </span>
@@ -103,7 +104,7 @@ export default function Dossier({ open, portraitId }: Props) {
             key={document.category}
             type="button"
             aria-label={`Open ${document.category} document`}
-            aria-current={index === activeIndex ? "page" : undefined}
+            aria-current={index === activeIndex ? "true" : undefined}
             onClick={selectDocument(index)}
           >
             {String(index + 1).padStart(2, "0")}

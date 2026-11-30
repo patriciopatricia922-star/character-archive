@@ -441,6 +441,8 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Alt+Arrow is browser back/forward and Ctrl+Alt+Arrow is a screen-reader command; the notice dialog is modal.
+      if (e.altKey || e.ctrlKey || e.metaKey || experienceBlocked || enteringBook) return;
       if (e.key === "Escape") {
         if (zoomed) closeZoom();
       } else if (zoomed) return;
@@ -449,7 +451,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [zoomed, step, closeZoom]);
+  }, [zoomed, step, closeZoom, experienceBlocked, enteringBook]);
 
   // The Return button is inert until the view is zoomed, so move focus to it once it can take it.
   useEffect(() => {
@@ -562,7 +564,13 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   return (
     <>
       <span className="sr-only" role="status" aria-live="polite">
-        {enteringBook ? "Opening Guild Records." : ""}
+        {enteringBook
+          ? "Opening Guild Records."
+          : n === 0
+            ? ""
+            : zoomed
+              ? `Character archive open for portrait ${index + 1} of ${n}.`
+              : `Portrait ${index + 1} of ${n}.`}
       </span>
       <section
         ref={stageRef}
@@ -590,6 +598,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
         onWheel={onWheel}
         onClick={() => zoomed && closeZoom()}
       >
+        <h1 className="sr-only">Character archive</h1>
         <div className="pf-par-bg">
           <div className="pf-wall" style={{ transform: `translate3d(${-index * 14}px,0,0)` }} aria-hidden="true">
             {Array.from({ length: n > 0 ? WALL_CELLS : 0 }, (_, c) => {
@@ -627,7 +636,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 key={p.id}
                 type="button"
                 className="pf-portrait"
-                aria-label={`Portrait ${i + 1} of ${n}`}
+                aria-label={p.alt ? `${p.alt}, portrait ${i + 1} of ${n}` : `Portrait ${i + 1} of ${n}`}
                 tabIndex={a > 3 || (zoomed && i !== index) ? -1 : 0}
                 data-lit={i === lit}
                 data-zoom={zoomed && i === index}
