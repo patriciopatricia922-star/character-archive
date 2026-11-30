@@ -556,9 +556,10 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     step(d > 0 ? 1 : -1);
   };
 
-  // Mouse-only: steer the artwork light toward the cursor. One rect read + one custom-property write per frame.
-  const aimSpot = (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType !== "mouse" || zoomed) return;
+  // Steer the artwork light toward the pointer: mouse hover, or a finger/pen on the centre portrait. It only paints, so
+  // it never blocks the swipe handlers. One rect read + one custom-property write per frame.
+  const aimSpot = (e: PointerEvent<HTMLButtonElement>, i: number) => {
+    if (zoomed || (e.pointerType !== "mouse" && i !== lit)) return;
     const f = spotFrame.current;
     f.x = e.clientX;
     f.y = e.clientY;
@@ -568,6 +569,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
       f.raf = 0;
       const spot = f.target?.querySelector<HTMLElement>(".pf-spot");
       if (!spot) return;
+      spot.dataset.aim = "1";
       const r = spot.getBoundingClientRect();
       if (!r.width || !r.height) return;
       const pct = (v: number) => Math.min(100, Math.max(0, v)).toFixed(1);
@@ -575,10 +577,13 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
       spot.style.setProperty("--ly", `${pct(((f.y - r.top) / r.height) * 100)}%`);
     });
   };
+  // Finger lifted (or hover ended): the light eases back to its resting spot instead of sticking where it was.
   const releaseSpot = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.type === "pointerup" && e.pointerType === "mouse") return;
     cancelAnimationFrame(spotFrame.current.raf);
     spotFrame.current.raf = 0;
     const spot = e.currentTarget.querySelector<HTMLElement>(".pf-spot");
+    if (spot) delete spot.dataset.aim;
     spot?.style.removeProperty("--lx");
     spot?.style.removeProperty("--ly");
   };
@@ -673,7 +678,10 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 data-mobile-hidden={a > 1}
                 style={{ "--d": d, "--a": a, "--odd": a % 2, "--dim": dim === 0 ? 0 : Math.min(0.88, 0.5 + dim * 0.12) } as CSSProperties}
                 onPointerEnter={(e) => e.pointerType === "mouse" && !zoomed && setHover(i)}
-                onPointerMove={aimSpot}
+                onPointerDown={(e) => aimSpot(e, i)}
+                onPointerMove={(e) => aimSpot(e, i)}
+                onPointerUp={releaseSpot}
+                onPointerCancel={releaseSpot}
                 onPointerLeave={(e) => {
                   setHover(null);
                   releaseSpot(e);
