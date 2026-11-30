@@ -144,6 +144,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const bookEntryStarted = useRef(false);
   const bookEntrySequence = useRef(0);
   const lastWheel = useRef(0);
+  const spotFrame = useRef({ raf: 0, x: 0, y: 0, target: null as HTMLElement | null });
   const stageRef = useRef<HTMLElement>(null);
   const zoomedRef = useRef(false);
   const settleCamera = useRef<() => void>(() => {});
@@ -524,6 +525,8 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     };
   }, []);
 
+  useEffect(() => () => cancelAnimationFrame(spotFrame.current.raf), []);
+
   const onPointerDown = (e: PointerEvent) => {
     // Always clear `moved`, so a drag made earlier cannot swallow a later click.
     drag.current = { x: e.clientX, y: e.clientY, active: !zoomed, moved: false };
@@ -551,6 +554,33 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     if (now - lastWheel.current < 450 || Math.abs(d) < 10) return;
     lastWheel.current = now;
     step(d > 0 ? 1 : -1);
+  };
+
+  // Mouse-only: steer the artwork light toward the cursor. One rect read + one custom-property write per frame.
+  const aimSpot = (e: PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType !== "mouse" || zoomed) return;
+    const f = spotFrame.current;
+    f.x = e.clientX;
+    f.y = e.clientY;
+    f.target = e.currentTarget;
+    if (f.raf) return;
+    f.raf = requestAnimationFrame(() => {
+      f.raf = 0;
+      const spot = f.target?.querySelector<HTMLElement>(".pf-spot");
+      if (!spot) return;
+      const r = spot.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const pct = (v: number) => Math.min(100, Math.max(0, v)).toFixed(1);
+      spot.style.setProperty("--lx", `${pct(((f.x - r.left) / r.width) * 100)}%`);
+      spot.style.setProperty("--ly", `${pct(((f.y - r.top) / r.height) * 100)}%`);
+    });
+  };
+  const releaseSpot = (e: PointerEvent<HTMLButtonElement>) => {
+    cancelAnimationFrame(spotFrame.current.raf);
+    spotFrame.current.raf = 0;
+    const spot = e.currentTarget.querySelector<HTMLElement>(".pf-spot");
+    spot?.style.removeProperty("--lx");
+    spot?.style.removeProperty("--ly");
   };
 
   const pick = (i: number, fromKeyboard = false) => {
@@ -622,7 +652,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
         </div>
 
         <div className="pf-vignette" aria-hidden="true" />
-        <div className="pf-light" style={{ "--d": lit - index } as CSSProperties} aria-hidden="true">
+        <div className="pf-light" style={{ "--d": lit - index, "--odd": Math.abs(lit - index) % 2 } as CSSProperties} aria-hidden="true">
           <div className="pf-cone" />
           <div className="pf-pool" />
         </div>
@@ -645,9 +675,13 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 data-zoom={zoomed && i === index}
                 data-hidden={a > 3}
                 data-mobile-hidden={a > 1}
-                style={{ "--d": d, "--a": a, "--dim": dim === 0 ? 0 : Math.min(0.88, 0.5 + dim * 0.12) } as CSSProperties}
+                style={{ "--d": d, "--a": a, "--odd": a % 2, "--dim": dim === 0 ? 0 : Math.min(0.88, 0.5 + dim * 0.12) } as CSSProperties}
                 onPointerEnter={(e) => e.pointerType === "mouse" && !zoomed && setHover(i)}
-                onPointerLeave={() => setHover(null)}
+                onPointerMove={aimSpot}
+                onPointerLeave={(e) => {
+                  setHover(null);
+                  releaseSpot(e);
+                }}
                 onClick={(e) => {
                   e.stopPropagation();
                   // detail is 0 for Enter/Space, which have no pointer drag to filter out.
@@ -656,6 +690,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
               >
                 <PortraitArt data={p} seed={i} />
                 <span className="pf-shade" />
+                <span className="pf-spot" aria-hidden="true" />
                 <Image
                   className="pf-photo-frame"
                   src={photoFrame}
