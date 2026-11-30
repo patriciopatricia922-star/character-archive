@@ -144,6 +144,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const bookEntryStarted = useRef(false);
   const bookEntrySequence = useRef(0);
   const lastWheel = useRef(0);
+  const keyFocus = useRef(false);
   const spotFrame = useRef({ raf: 0, x: 0, y: 0, target: null as HTMLElement | null });
   const stageRef = useRef<HTMLElement>(null);
   const zoomedRef = useRef(false);
@@ -447,12 +448,26 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
       if (e.key === "Escape") {
         if (zoomed) closeZoom();
       } else if (zoomed) return;
-      else if (e.key === "ArrowRight") step(1);
-      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "ArrowRight") keyStep(1);
+      else if (e.key === "ArrowLeft") keyStep(-1);
+    };
+    // A keyboard step hands the light to the new centre portrait (a resting mouse no longer holds it), and moves focus
+    // with it when focus was already on a portrait, so the focus ring never stays behind on a portrait that slid away.
+    const keyStep = (d: number) => {
+      if (Math.max(0, Math.min(n - 1, index + d)) === index) return;
+      keyFocus.current = !!document.activeElement?.classList.contains("pf-portrait");
+      setHover(null);
+      step(d);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [zoomed, step, closeZoom, experienceBlocked, enteringBook]);
+  }, [zoomed, step, closeZoom, experienceBlocked, enteringBook, index, n]);
+
+  useEffect(() => {
+    if (!keyFocus.current) return;
+    keyFocus.current = false;
+    stageRef.current?.querySelectorAll<HTMLElement>(".pf-portrait")[index]?.focus({ preventScroll: true });
+  }, [index]);
 
   // The Return button is inert until the view is zoomed, so move focus to it once it can take it.
   useEffect(() => {
@@ -671,6 +686,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 className="pf-portrait"
                 aria-label={p.alt ? `${p.alt}, portrait ${i + 1} of ${n}` : `Portrait ${i + 1} of ${n}`}
                 tabIndex={a > 3 || (zoomed && i !== index) ? -1 : 0}
+                aria-current={i === index ? "true" : undefined}
                 data-lit={i === lit}
                 data-zoom={zoomed && i === index}
                 data-hidden={a > 3}
@@ -678,7 +694,11 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 style={{ "--d": d, "--a": a, "--odd": a % 2 } as CSSProperties}
                 onPointerEnter={(e) => e.pointerType === "mouse" && !zoomed && setHover(i)}
                 onPointerDown={(e) => aimSpot(e, i)}
-                onPointerMove={(e) => aimSpot(e, i)}
+                onPointerMove={(e) => {
+                  // A resting mouse gets no pointerenter when the row slides under it; the next move re-lights it.
+                  if (e.pointerType === "mouse" && !zoomed && hover !== i) setHover(i);
+                  aimSpot(e, i);
+                }}
                 onPointerUp={releaseSpot}
                 onPointerCancel={releaseSpot}
                 onPointerLeave={(e) => {
@@ -709,7 +729,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
         </div>
 
         {arrangedPortraits[index] && (
-          <Dossier key={arrangedPortraits[index].id} open={zoomed} portraitId={arrangedPortraits[index].id} />
+          <Dossier key={arrangedPortraits[index].id} open={zoomed} portraitId={arrangedPortraits[index].id} record={arrangedPortraits[index].record} />
         )}
 
         {!zoomed && (
