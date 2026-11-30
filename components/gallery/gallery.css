@@ -34,6 +34,8 @@
   overflow:hidden;
   background:var(--desk);
   touch-action:pan-y;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
   user-select:none;
   -webkit-user-select:none;
   cursor:grab;

@@ -152,6 +152,8 @@ export default function AmbientMusicProvider({
   const audioRef = useRef<HTMLAudioElement>(null);
   const audioGraphRef = useRef<AudioGraph | null>(null);
   const bookMuffledRef = useRef(false);
+  // iOS Safari ignores audio.volume (it stays 1), so the resting level has to live in the GainNode there.
+  const gainScale = useRef(1);
   const playbackIntent = useRef<boolean | null>(null);
   const resumeTime = useRef(0);
   const lastSavedTime = useRef(0);
@@ -223,8 +225,8 @@ export default function AmbientMusicProvider({
       const now = graph.context.currentTime;
       param.cancelScheduledValues(now);
       param.setValueAtTime(param.value, now);
-      if (seconds <= 0) param.setValueAtTime(target, now);
-      else param.linearRampToValueAtTime(target, now + seconds);
+      if (seconds <= 0) param.setValueAtTime(target * gainScale.current, now);
+      else param.linearRampToValueAtTime(target * gainScale.current, now + seconds);
       return;
     }
 
@@ -265,7 +267,7 @@ export default function AmbientMusicProvider({
       );
       const source = context.createMediaElementSource(audio);
       const gain = context.createGain();
-      gain.gain.setValueAtTime(1, context.currentTime);
+      gain.gain.setValueAtTime(gainScale.current, context.currentTime);
       source.connect(filter);
       filter.connect(gain);
       gain.connect(context.destination);
@@ -318,7 +320,10 @@ export default function AmbientMusicProvider({
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      if (audioRef.current) audioRef.current.volume = BASE_VOLUME;
+      if (audioRef.current) {
+        audioRef.current.volume = BASE_VOLUME;
+        gainScale.current = Math.abs(audioRef.current.volume - BASE_VOLUME) < 0.001 ? 1 : BASE_VOLUME;
+      }
 
       try {
         const saved = window.sessionStorage.getItem(MUSIC_PREFERENCE_KEY);

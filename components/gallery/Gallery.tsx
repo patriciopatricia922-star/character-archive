@@ -544,7 +544,10 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const onWheel = (e: WheelEvent) => {
     if (zoomed) return;
     const now = performance.now();
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    // Firefox reports a notched mouse wheel in lines (deltaMode 1, about 3 per notch), not pixels, so scale it up
+    // or the 10px threshold below ignores every notch.
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1;
+    const d = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * unit;
     if (now - lastWheel.current < 450 || Math.abs(d) < 10) return;
     lastWheel.current = now;
     step(d > 0 ? 1 : -1);
