@@ -68,12 +68,8 @@
 .pf-par-bg{position:absolute;inset:0}
 .pf-vignette{display:none}
 .pf-stage[data-zoomed="false"] .pf-vignette{position:absolute;inset:0;display:block;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(16,13,12,.28) 0%,rgba(16,13,12,.78) 70%,var(--desk) 100%)}
-.pf-light{display:none}
-.pf-stage[data-zoomed="false"] .pf-light{position:absolute;inset:0;display:block;pointer-events:none;filter:blur(18px);transform:translate3d(calc(var(--d)*var(--step)),0,0);transition:transform 600ms var(--ease)}
-.pf-cone{position:absolute;left:50%;top:0;width:calc(var(--w)*2.4);height:calc(50% + var(--w)*.7);margin-left:calc(var(--w)*-1.2);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);background:linear-gradient(to bottom,rgba(255,253,208,.15) 0%,rgba(255,202,75,.13) 32%,rgba(255,174,66,.08) 70%,rgba(204,85,0,.02) 100%);opacity:.55;transition:transform 700ms var(--ease),opacity 700ms ease}
-.pf-pool{position:absolute;left:50%;top:calc(50% + var(--w)*.62);width:calc(var(--w)*2);height:calc(var(--w)*.22);margin-left:calc(var(--w)*-1);background:radial-gradient(ellipse,rgba(255,202,75,.14) 0%,rgba(255,174,66,.08) 38%,rgba(204,85,0,.025) 68%,transparent 100%);transform:translate3d(0,calc(var(--odd,0)*var(--stagger)),0);transition:transform 700ms var(--ease),opacity 500ms ease}
-.pf-stage[data-zoomed="false"][data-flickering="true"] .pf-light{animation:pf-spotlight-flutter 10s ease-in-out both}
-.pf-stage[data-page-hidden="true"] .pf-light{animation-play-state:paused}
+.pf-stage[data-zoomed="false"][data-flickering="true"] .pf-portrait[data-lit="true"] .pf-spot{animation:pf-spotlight-flutter 10s ease-in-out both}
+.pf-stage[data-page-hidden="true"] .pf-spot{animation-play-state:paused}
 
 .pf-dust-layer{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .pf-stage[data-zoomed="false"][data-entered="true"][data-dust="true"] .pf-dust-layer{display:block}
@@ -273,7 +269,7 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
   .pf-settings-panel *{scroll-behavior:auto!important;transition-duration:.01ms!important;transition-delay:0ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
   .pf-dust{animation:none!important}
   .pf-dust-layer{display:none!important}
-  .pf-stage[data-flickering="true"] .pf-light{animation:none!important}
+  .pf-stage[data-flickering="true"] .pf-spot{animation:none!important}
   .pf-book-swipe-cue svg{animation:none!important}
 }
 
@@ -287,7 +283,7 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
 .pf-settings-panel[data-reduced-motion="true"],
 .pf-settings-panel[data-reduced-motion="true"] *{scroll-behavior:auto!important;transition-duration:.01ms!important;transition-delay:0ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 .pf-stage[data-reduced-motion="true"] .pf-dust-layer{display:none!important}
-.pf-stage[data-reduced-motion="true"] .pf-light{animation:none!important}
+.pf-stage[data-reduced-motion="true"] .pf-spot{animation:none!important}
 
 @media(max-width:639px),(max-width:899px) and (max-aspect-ratio:6/5){
   .pf-stage{--H:100svh;--px:0px;--py:calc(var(--zoom-bottom) - var(--zoom-w)*var(--frame-hr)/2 - 50svh);--ps:1;--pr:0deg;/* Gallery band: starts under the music player (fixed, top-left) and ends above the book. The frame width is capped

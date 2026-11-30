@@ -652,10 +652,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
         </div>
 
         <div className="pf-vignette" aria-hidden="true" />
-        <div className="pf-light" style={{ "--d": lit - index, "--odd": Math.abs(lit - index) % 2 } as CSSProperties} aria-hidden="true">
-          <div className="pf-cone" />
-          <div className="pf-pool" />
-        </div>
 
         {DUST_LAYER}
 
