@@ -664,7 +664,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
           {arrangedPortraits.map((p, i) => {
             const d = i - index;
             const a = Math.abs(d);
-            const dim = Math.abs(i - lit);
             return (
               <button
                 key={p.id}
@@ -676,7 +675,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 data-zoom={zoomed && i === index}
                 data-hidden={a > 3}
                 data-mobile-hidden={a > 1}
-                style={{ "--d": d, "--a": a, "--odd": a % 2, "--dim": dim === 0 ? 0 : Math.min(0.88, 0.5 + dim * 0.12) } as CSSProperties}
+                style={{ "--d": d, "--a": a, "--odd": a % 2 } as CSSProperties}
                 onPointerEnter={(e) => e.pointerType === "mouse" && !zoomed && setHover(i)}
                 onPointerDown={(e) => aimSpot(e, i)}
                 onPointerMove={(e) => aimSpot(e, i)}
@@ -693,8 +692,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                 }}
               >
                 <PortraitArt data={p} seed={i} />
-                <span className="pf-shade" />
-                <span className="pf-spot" aria-hidden="true" />
                 <Image
                   className="pf-photo-frame"
                   src={photoFrame}
@@ -705,6 +702,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                   unoptimized
                   draggable={false}
                 />
+                <span className="pf-spot" aria-hidden="true" />
               </button>
             );
           })}

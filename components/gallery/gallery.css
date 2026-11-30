@@ -101,13 +101,12 @@
    shade and gains a soft warm light laid over the painting itself, under the frame. */
 /* Touch drags on a portrait steer its light in any direction, so the browser must not claim vertical pans (that would cancel the pointer). Swipe-up-to-enter uses touch events, which still fire. */
 .pf-stage[data-zoomed="false"] .pf-portrait{touch-action:none}
-.pf-stage[data-zoomed="false"] .pf-shade{opacity:.84}
-.pf-stage[data-zoomed="false"] .pf-portrait[data-lit="true"] .pf-shade,.pf-stage[data-zoomed="false"] .pf-portrait:focus-visible .pf-shade{opacity:0}
-.pf-stage[data-zoomed="false"] .pf-portrait:not([data-lit="true"]):not(:focus-visible) .pf-photo-frame{filter:brightness(.72)}
-.pf-photo-frame{transition:filter 600ms ease}
+/* One light for the whole portrait: unlit portraits dim as a single object (frame and artwork together) with a brightness
+   filter, which also respects the frame's transparent edges. The lit one (centre, hovered, focused) returns to full brightness. */
+.pf-stage[data-zoomed="false"] .pf-portrait:not([data-lit="true"]):not(:focus-visible):not(:active){filter:brightness(.2)}
 @property --lx{syntax:"<percentage>";inherits:false;initial-value:50%}
 @property --ly{syntax:"<percentage>";inherits:false;initial-value:30%}
-.pf-spot{position:absolute;top:var(--art-top);left:var(--art-left);width:var(--art-w);height:var(--art-h);opacity:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 135% 110% at var(--lx,50%) var(--ly,30%),rgba(255,236,190,.34) 0%,rgba(255,206,130,.2) 30%,rgba(255,174,66,.075) 60%,rgba(255,174,66,0) 100%);transition:opacity 600ms ease,--lx 700ms ease-out,--ly 700ms ease-out}
+.pf-spot{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 135% 110% at var(--lx,50%) var(--ly,30%),rgba(255,236,190,.34) 0%,rgba(255,206,130,.2) 30%,rgba(255,174,66,.075) 60%,rgba(255,174,66,0) 100%);transition:opacity 600ms ease,--lx 700ms ease-out,--ly 700ms ease-out}
 .pf-spot[data-aim]{transition:opacity 600ms ease,--lx 160ms ease-out,--ly 160ms ease-out}
 .pf-stage[data-zoomed="false"] .pf-portrait[data-lit="true"] .pf-spot,.pf-stage[data-zoomed="false"] .pf-portrait:focus-visible .pf-spot{opacity:1}
 .pf-stage[data-zoomed="true"] .pf-portrait[data-zoom="true"] .pf-spot{opacity:.6}
@@ -115,10 +114,9 @@
 .pf-track{position:absolute;inset:0;display:grid;place-items:center}
 .pf-stage[data-zoomed="false"] .pf-track{top:max(calc(50svh - var(--portrait-half) - clamp(0px,8svh,72px)),var(--track-min-top,0px));right:0;bottom:auto;left:0;height:var(--portrait-height)}
 .pf-stage[data-zoomed="true"] .pf-track{top:0;bottom:0;height:auto}
-.pf-portrait{grid-area:1/1;position:relative;width:var(--w);aspect-ratio:var(--frame-ratio);padding:0;border:0;background:transparent;cursor:pointer;overflow:hidden;z-index:calc(10 - var(--a));transform:translate3d(calc(var(--d)*var(--step)),calc(var(--odd,0)*var(--stagger)),0) scale(max(.42,calc(1 - var(--a)*.16)));transition:transform 750ms var(--ease),opacity 500ms ease;will-change:transform}
+.pf-portrait{grid-area:1/1;position:relative;width:var(--w);aspect-ratio:var(--frame-ratio);padding:0;border:0;background:transparent;cursor:pointer;overflow:hidden;z-index:calc(10 - var(--a));transform:translate3d(calc(var(--d)*var(--step)),calc(var(--odd,0)*var(--stagger)),0) scale(max(.42,calc(1 - var(--a)*.16)));transition:transform 750ms var(--ease),opacity 500ms ease,filter 600ms ease;will-change:transform}
 .pf-portrait>.pf-art{position:absolute;top:var(--art-top);left:var(--art-left);width:var(--art-w);height:var(--art-h);object-fit:cover;object-position:50% 28%}
 .pf-portrait[data-hidden="true"]{opacity:0;pointer-events:none}
-.pf-shade{position:absolute;top:var(--art-top);left:var(--art-left);width:var(--art-w);height:var(--art-h);background:#050403;opacity:var(--dim);transition:opacity 600ms ease;pointer-events:none}
 .pf-photo-frame{position:absolute;top:var(--frame-img-t);left:var(--frame-img-l);width:var(--frame-img-w);height:var(--frame-img-h);max-width:none;object-fit:fill;pointer-events:none;z-index:2}
 .pf-stage[data-zoomed="true"] .pf-portrait{opacity:0;pointer-events:none;transform:translate3d(calc(var(--d)*var(--step)*1.8),0,0) scale(max(.42,calc(1 - var(--a)*.16)))}
 .pf-stage[data-zoomed="true"]{cursor:default}
@@ -307,9 +305,9 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
     --zoom-w:max(88px,min(calc(var(--zoom-h)/var(--frame-hr)),80vw,420px))}
   .pf-stage[data-zoomed="false"] .pf-track{top:max(calc(50svh - var(--portrait-half) - clamp(0px,8svh,64px) - var(--nav-clearance)*.5),var(--track-min-top,0px));height:var(--portrait-height)}
   .pf-stage[data-zoomed="false"] .pf-portrait{transform:translate3d(calc(var(--d)*var(--step)),calc(var(--odd,0)*var(--stagger)),0) scale(max(.45,calc(1 - var(--a)*.35)))}
-  .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="false"]{visibility:visible;transition:transform 420ms var(--ease),width 420ms var(--ease),opacity 240ms ease}
+  .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="false"]{visibility:visible;transition:transform 420ms var(--ease),width 420ms var(--ease),opacity 240ms ease,filter 600ms ease}
   .pf-stage[data-zoomed="true"] .pf-portrait[data-zoom="true"]{width:var(--zoom-w);transition:transform 850ms var(--ease),width 850ms var(--ease),opacity 500ms ease}
-  .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="true"]{visibility:hidden;opacity:0;pointer-events:none;transition:transform 420ms var(--ease),opacity 180ms ease}
+  .pf-stage[data-zoomed="false"] .pf-portrait[data-mobile-hidden="true"]{visibility:hidden;opacity:0;pointer-events:none;transition:transform 420ms var(--ease),opacity 180ms ease,filter 600ms ease}
   .pf-dossier{top:auto;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--dossier-bottom));left:10px;display:grid;grid-template-rows:minmax(0,1fr) 44px;gap:4px;width:auto;height:var(--dossier-h);transform:translateY(calc(100% + 50svh)) rotate(0)}
   .pf-dossier[data-open="true"]{transform:translateY(0) rotate(0)}
   .pf-dossier-stack{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:4px;min-height:0}
