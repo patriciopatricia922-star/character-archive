@@ -106,6 +106,8 @@
 .pf-stage[data-zoomed="false"] .pf-portrait:not([data-lit="true"]):not(:focus-visible):not(:active){filter:brightness(.2)}
 /* The selected (centre) portrait keeps a little more light while another portrait holds the light, so the visitor can still see what is selected. Same filter, same object: no second light. */
 .pf-stage[data-zoomed="false"] .pf-portrait[aria-current="true"]:not([data-lit="true"]):not(:focus-visible):not(:active){filter:brightness(.34)}
+/* Keep the same dim while the other portraits fade out (open) and back in (return). Without it the dim rule drops at the instant of the switch, and they brighten as they fade, a visible flash. */
+.pf-stage[data-zoomed="true"] .pf-portrait:not([data-zoom="true"]){filter:brightness(.2)}
 /* Approach: a hovered (fine pointer) or keyboard-focused portrait rises a few pixels. Individual `translate` composes with the stagger transform, so layout, order and the stagger are untouched. */
 .pf-stage[data-zoomed="false"] .pf-portrait:focus-visible{translate:0 calc(var(--portrait-height)*-.014)}
 @media (hover:hover) and (pointer:fine){.pf-stage[data-zoomed="false"] .pf-portrait:hover{translate:0 calc(var(--portrait-height)*-.014)}}
