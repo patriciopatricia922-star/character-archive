@@ -3,8 +3,9 @@ import caelPortrait from "../assets/Cael-Rendered.png";
 export type RecordEntry = { label?: string; text: string };
 
 /**
- * Public, in-setting record shown in the Character Archive folios. Every part is optional. A folio with no
- * entries keeps its placeholder, or is left out once the portrait has any entries at all.
+ * Public, in-setting record shown in the Character Archive. Every part is optional.
+ * A section with no entries is simply not shown, and a portrait with no record shows only its portrait.
+ * Nothing is generated for missing information.
  */
 export type PortraitRecord = {
   profile?: readonly RecordEntry[];
@@ -32,6 +33,45 @@ export function placePortraitsCenterOutward(
   return [...left, portraits[0], ...right];
 }
 
+/*
+ * HOW TO ADD OR EXPAND A CHARACTER
+ *
+ * Each character is one block in the list below. The order of the list is the gallery order:
+ * the first one sits in the centre, the rest alternate to its right and left. To add a character,
+ * add a block at the END so the existing order does not change.
+ *
+ *   id      Required. Unique, never reused (portrait-08, portrait-09, ...).
+ *   image   Optional. Import the picture at the top of this file, then use  image: myPortrait.src
+ *   alt     Optional. Short picture description, e.g. "Portrait of Name".
+ *   record  Optional. Leave it out and the character stays an empty portrait.
+ *
+ * Inside record, add only the sections you have. Each section is a list of entries, and an entry is
+ * { label: "Heading", text: "Words." }  (label is optional).
+ *
+ *   profile       Name, Occupation, Rank, Origin, Demeanor
+ *                 These exact labels fill the big name, the role line, the description and the parchment slip.
+ *                 Any other profile entry is listed as normal text. Each of them is optional.
+ *   background    Free entries, any labels.
+ *   chronology    Free entries, any labels.
+ *   associations  A "Guild" entry also appears on the parchment slip. Other entries are free.
+ *   notes         Free entries, any labels.
+ *
+ * Example (copy, then fill in only what you know):
+ *
+ *   {
+ *     id: "portrait-08",
+ *     image: newPortrait.src,
+ *     alt: "Portrait of Name",
+ *     record: {
+ *       profile: [
+ *         { label: "Name", text: "Name" },
+ *         { label: "Occupation", text: "Cartographer" },
+ *       ],
+ *     },
+ *   },
+ *
+ * Only write what is public within the setting. Guild Records are separate (guildRecords.ts).
+ */
 export const portraits: PortraitData[] = [
   {
     id: "portrait-01",
