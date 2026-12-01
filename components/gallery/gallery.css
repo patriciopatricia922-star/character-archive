@@ -404,3 +404,87 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
 @media(max-width:767px){
   .pf-stage[data-zoomed="false"][data-entered="true"] .pf-dust:nth-child(n+15){display:none}
 }
+
+/* ===== Character Archive: opening-credits layout (records that name the character) =====
+   The zoomed portrait stays where it is. This layer adds the oversized name, the role line, a short description,
+   a tilted parchment slip and a thin section timeline. Portraits with no record keep the paper stack above. */
+.pf-stage:has(.pf-dossier[data-layout="credits"]){--ps:1.7}
+.pf-dossier[data-layout="credits"],.pf-dossier[data-layout="credits"][data-open="true"]{
+  --cr-pw:calc(var(--w)*var(--ps));
+  --cr-gap:clamp(20px,3vw,52px);
+  --cr-fs:clamp(64px,min(11vw,19svh),190px);
+  --cr-col:calc(50vw + var(--px) + var(--cr-pw)/2 + var(--cr-gap));
+  /* Room the name may use (it starts left of the column, over the portrait). A long name shrinks to fit, down to
+     45% of the full size, then wraps. --cr-len is the name's length, set by the component. */
+  --cr-avail:calc(100vw - var(--cr-col) - clamp(24px,5vw,84px) + var(--cr-gap) + var(--cr-pw)*.14);
+  top:0;right:0;bottom:0;left:0;display:block;width:auto;height:auto;transform:none;pointer-events:none;transition:opacity 600ms ease 250ms}
+.pf-dossier[data-layout="credits"]:not([data-open="true"]){transition:opacity 300ms ease}
+.pf-credits-fade{display:none}
+.pf-credits{position:absolute;left:var(--cr-col);right:clamp(24px,5vw,84px);top:calc(50svh - var(--cr-pw)*var(--frame-hr)/2 - var(--cr-fs)*.12);bottom:calc(env(safe-area-inset-bottom,0px) + clamp(24px,7svh,64px));display:flex;flex-direction:column;min-height:0}
+.pf-credits-name{position:relative;z-index:2;align-self:flex-start;box-sizing:content-box;max-width:calc(100% + var(--cr-pw)*.14 + var(--cr-gap));margin:0 0 0 calc(-1*(var(--cr-gap) + var(--cr-pw)*.14));color:var(--cream);font-family:Georgia,"Times New Roman",serif;font-size:max(calc(var(--cr-fs)*.45),min(var(--cr-fs),calc(var(--cr-avail)*2.08/var(--cr-len))));font-weight:400;line-height:.95;letter-spacing:-.03em;overflow-wrap:anywhere;text-shadow:0 2px 28px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.5)}
+.pf-credits-role{margin:clamp(6px,1.4svh,14px) 0 0;color:var(--yellow-orange);font-size:clamp(10px,.85vw,12px);font-weight:600;letter-spacing:.22em;line-height:1.5;text-transform:uppercase;overflow-wrap:anywhere}
+.pf-credits-body{flex:1 1 auto;min-height:0;margin-top:clamp(18px,4svh,40px);padding:4px 8px 8px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,253,208,.3) transparent;pointer-events:auto}
+.pf-credits-body:focus-visible{outline:2px solid var(--mimosa);outline-offset:4px}
+.pf-credits-view{animation:pf-credit-in 520ms var(--ease) both}
+@keyframes pf-credit-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pf-credits-profile{display:flex;flex-wrap:wrap;align-items:flex-start;gap:clamp(20px,3vw,44px)}
+.pf-credits-profile+.pf-credit-entries{margin-top:clamp(18px,3svh,30px)}
+.pf-credit-lead{flex:1 1 220px;max-width:36ch}
+.pf-credit-entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:clamp(16px,2.6svh,26px) clamp(24px,3vw,44px);max-width:760px}
+.pf-credit-label{display:block;margin-bottom:5px;color:var(--yellow-orange);font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.pf-credit-text{max-width:40ch;margin:0;color:var(--cream);font-family:Georgia,"Times New Roman",serif;font-size:clamp(15px,1.2vw,18px);line-height:1.6;overflow-wrap:anywhere;text-wrap:pretty}
+/* Parchment slip: the only paper in this layout, so it reads as a physical document laid on the dark. */
+.pf-slip{flex:0 0 clamp(190px,17vw,270px);margin:6px 0 0;padding:clamp(14px,1.6vw,22px) clamp(16px,1.8vw,26px) clamp(16px,2vw,24px);transform:rotate(1.6deg);color:var(--ink);background-color:#eadfc2;background-image:url("../../assets/weathered-paper.png");background-position:center;background-size:cover;box-shadow:0 14px 34px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.4)}
+.pf-slip div+div{margin-top:10px}
+.pf-slip dt{color:#8f3a00;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.pf-slip dd{margin:2px 0 0;font-family:Georgia,"Times New Roman",serif;font-size:clamp(15px,1.25vw,18px);line-height:1.25;overflow-wrap:anywhere}
+/* Timeline: a thin line, one dot per section, the active dot glows. Labels sit under their dots. */
+.pf-credits-timeline{position:relative;display:flex;flex:none;justify-content:space-between;margin-top:clamp(12px,2.4svh,22px);padding-bottom:22px;pointer-events:auto}
+.pf-credits-timeline::before{position:absolute;top:22px;right:22px;left:22px;height:1px;background:rgba(255,253,208,.2);content:""}
+.pf-credits-timeline button{position:relative;width:44px;height:44px;padding:0;border:0;background:transparent;color:rgba(255,253,208,.62);cursor:pointer}
+.pf-credits-timeline button:first-child{margin-left:-17px}
+.pf-credits-timeline button:last-child{margin-right:-17px}
+.pf-credits-dot{position:absolute;top:17px;left:17px;width:10px;height:10px;border-radius:50%;background:rgba(255,253,208,.4);transition:background 300ms ease,box-shadow 300ms ease}
+.pf-credits-tick{position:absolute;top:calc(50% + 14px);left:50%;transform:translateX(-50%);font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;transition:color 300ms ease}
+.pf-credits-timeline button:first-child .pf-credits-tick{left:17px;transform:none}
+.pf-credits-timeline button:last-child .pf-credits-tick{right:17px;left:auto;transform:none}
+.pf-credits-timeline button[aria-current="true"]{color:var(--cream)}
+.pf-credits-timeline button[aria-current="true"] .pf-credits-dot{background:var(--burnt-orange);box-shadow:0 0 0 4px rgba(204,85,0,.28),0 0 14px 3px rgba(255,140,40,.6)}
+@media(hover:hover){.pf-credits-timeline button:hover{color:var(--cream)}.pf-credits-timeline button:not([aria-current="true"]):hover .pf-credits-dot{background:rgba(255,253,208,.75)}}
+.pf-credits-timeline button:active{color:var(--cream)}
+.pf-credits-timeline button:focus-visible{outline:2px solid var(--mimosa);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.pf-credits-view{animation:none}}
+@media(min-width:640px) and (max-width:1199px) and (max-height:520px) and (orientation:landscape){
+  .pf-stage:has(.pf-dossier[data-layout="credits"]){--ps:1.45}
+}
+
+/* Phone and portrait tablet: the portrait is the focus at the top, the name sits on its lower edge, then role,
+   description, a compact slip and the timeline. Not the desktop layout stacked. */
+@media(max-width:639px),(max-width:899px) and (max-aspect-ratio:6/5){
+  .pf-stage:has(.pf-dossier[data-layout="credits"]){--ps:1;--dossier-h:clamp(250px,36svh,310px);--zoom-w:max(88px,min(calc(var(--zoom-h)/var(--frame-hr)),80vw,560px))}
+  .pf-dossier[data-layout="credits"],.pf-dossier[data-layout="credits"][data-open="true"]{--cr-fs:clamp(52px,16vw,96px);--cr-avail:min(var(--zoom-w),calc(100vw - 32px));top:0;right:0;bottom:0;left:0;display:block;width:auto;height:auto;transform:none}
+  .pf-credits-fade{position:absolute;left:calc(50vw - var(--zoom-w)/2);bottom:calc(100svh - var(--zoom-bottom));display:block;width:var(--zoom-w);height:calc(var(--zoom-w)*var(--frame-hr)*.34);background:linear-gradient(to top,rgba(16,13,12,.8),rgba(16,13,12,.4) 50%,transparent);pointer-events:none}
+  .pf-credits{right:max(16px,calc(50vw - var(--zoom-w)/2));left:max(16px,calc(50vw - var(--zoom-w)/2));top:calc(var(--zoom-bottom) - var(--cr-fs)*.62);bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+  .pf-credits-name{max-width:100%;margin-left:0}
+  .pf-credits-role{font-size:10px}
+  .pf-credits-body{margin-top:12px}
+  .pf-credits-profile{flex-direction:column;gap:12px}
+  .pf-credit-lead{flex:none;max-width:none}
+  .pf-credit-text{font-size:15px;line-height:1.55;max-width:none}
+  .pf-credit-entries{grid-template-columns:1fr;gap:14px;max-width:none}
+  .pf-credits-tick{clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .pf-credits-timeline button[aria-current="true"] .pf-credits-tick{width:auto;height:auto;overflow:visible;clip-path:none}
+  .pf-credits-timeline{margin-top:6px;padding-bottom:20px}
+}
+
+/* Compact slip (a short strip with origin and guild) on phones and on any short screen, where the full slip would
+   be clipped. Rank and occupation are already in the role line above. */
+@media(max-width:639px),(max-width:899px) and (max-aspect-ratio:6/5),(max-height:640px){
+  .pf-slip{display:flex;flex:none;flex-wrap:wrap;align-self:flex-start;gap:2px 10px;margin:0;padding:7px 12px;transform:rotate(-1.2deg);box-shadow:0 8px 20px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4)}
+  .pf-slip div+div{margin-top:0}
+  .pf-slip div[data-fact="rank"],.pf-slip div[data-fact="occupation"]{display:none}
+  .pf-slip:not(:has([data-fact="origin"],[data-fact="guild"])){display:none}
+  .pf-slip div[data-fact="origin"]+div[data-fact="guild"]::before{margin-right:10px;content:"\00b7"}
+  .pf-slip dt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .pf-slip dd{display:inline;margin:0;font-size:13px}
+}

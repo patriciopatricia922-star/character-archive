@@ -11,35 +11,46 @@ type Props = {
 const documents = [
   {
     key: "profile",
+    short: "Profile",
     title: "Character profile",
     category: "Identity",
     empty: "Identity details have not been added to this record.",
   },
   {
     key: "background",
+    short: "Background",
     title: "Background",
     category: "History",
     empty: "No background material has been filed for this character.",
   },
   {
     key: "chronology",
+    short: "Chronology",
     title: "Chronology",
     category: "Timeline",
     empty: "No dated events have been added to this chronology.",
   },
   {
     key: "associations",
+    short: "Associations",
     title: "Associations",
     category: "Connections",
     empty: "No relationship records have been filed.",
   },
   {
     key: "notes",
+    short: "Notes",
     title: "Field notes",
     category: "Observations",
     empty: "No marginal notes have been recorded.",
   },
 ] as const;
+
+// Entries the credits layout places in its own spots (name, role line, description, slip). Anything else in the
+// profile is still shown, as a plain entry list, so no record data is dropped.
+const CREDIT_LABELS = ["Name", "Occupation", "Rank", "Origin", "Demeanor"];
+const entryText = (entries: readonly RecordEntry[] | undefined, label: string) =>
+  entries?.find((entry) => entry.label === label)?.text;
 
 export default function Dossier({ open, portraitId, record }: Props) {
   // A portrait with no record keeps all five placeholder folios. Once it has a record, only the folios that have
@@ -54,6 +65,93 @@ export default function Dossier({ open, portraitId, record }: Props) {
     event.stopPropagation();
     setActiveIndex(index);
   };
+
+  // Opening-credits layout: used when the record names the character. Other portraits keep the paper stack.
+  const name = entryText(record?.profile, "Name");
+  if (hasRecord && name) {
+    const occupation = entryText(record?.profile, "Occupation");
+    const rank = entryText(record?.profile, "Rank");
+    const origin = entryText(record?.profile, "Origin");
+    const guild = entryText(record?.associations, "Guild");
+    const demeanor = record?.profile?.find((entry) => entry.label === "Demeanor");
+    const role = [occupation, rank].filter(Boolean).join(" \u2014 ");
+    const slip = [
+      ["Rank", rank],
+      ["Occupation", occupation],
+      ["Origin", origin],
+      ["Guild", guild],
+    ].filter((fact): fact is [string, string] => Boolean(fact[1]));
+    const entries = record?.[activeDocument.key] ?? [];
+    const isProfile = activeDocument.key === "profile";
+    const listed = isProfile ? entries.filter((entry) => !CREDIT_LABELS.includes(entry.label ?? "")) : entries;
+
+    return (
+      <aside
+        className="pf-dossier"
+        data-layout="credits"
+        data-open={open}
+        aria-hidden={!open}
+        aria-label="Character archive"
+        inert={!open}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="pf-credits-fade" aria-hidden="true" />
+        <div className="pf-credits">
+          <h2 className="pf-credits-name" style={{ "--cr-len": Math.max(name.length, 4) } as CSSProperties}>{name}</h2>
+          {role && <p className="pf-credits-role">{role}</p>}
+
+          <div className="pf-credits-body" role="region" aria-label={activeDocument.title} tabIndex={0}>
+            <div className="pf-credits-view" key={activeDocument.key}>
+              {isProfile && (demeanor || slip.length > 0) && (
+                <div className="pf-credits-profile">
+                  {demeanor && (
+                    <div className="pf-credit-entry pf-credit-lead">
+                      <span className="pf-credit-label">{demeanor.label}</span>
+                      <p className="pf-credit-text">{demeanor.text}</p>
+                    </div>
+                  )}
+                  {slip.length > 0 && (
+                    <dl className="pf-slip">
+                      {slip.map(([label, value]) => (
+                        <div key={label} data-fact={label.toLowerCase()}>
+                          <dt>{label}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              )}
+              {listed.length > 0 && (
+                <div className="pf-credit-entries">
+                  {listed.map((entry, entryIndex) => (
+                    <div className="pf-credit-entry" key={`${entry.label ?? ""}-${entryIndex}`}>
+                      {entry.label && <span className="pf-credit-label">{entry.label}</span>}
+                      <p className="pf-credit-text">{entry.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <nav className="pf-credits-timeline" aria-label="Record sections">
+            {shown.map((document, index) => (
+              <button
+                key={document.key}
+                type="button"
+                aria-current={index === activeIndex ? "true" : undefined}
+                onClick={selectDocument(index)}
+              >
+                <span className="pf-credits-dot" aria-hidden="true" />
+                <span className="pf-credits-tick">{document.short}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside
