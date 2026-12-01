@@ -488,3 +488,5 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
   .pf-slip dt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .pf-slip dd{display:inline;margin:0;font-size:13px}
 }
+/* No record yet: the zoomed portrait stands alone, centred, with no room reserved for a record. */
+.pf-stage:not(:has(.pf-dossier)){--px:0px;--py:0px;--dossier-h:0px}
