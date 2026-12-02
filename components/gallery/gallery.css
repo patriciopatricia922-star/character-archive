@@ -49,7 +49,6 @@
 .pf-wall-cell{width:var(--ww);aspect-ratio:3/4;border:1px solid #29211c;opacity:.3;overflow:hidden;transition:opacity 600ms ease}
 .pf-wall-cell:nth-child(3n){margin-top:18px}
 .pf-wall-cell:nth-child(5n){margin-bottom:22px}
-.pf-wall-cell[data-lit="true"]{opacity:.55}
 .pf-wall-cell[data-extra="true"]{display:none}
 @media(min-width:768px){.pf-wall-cell[data-extra="true"]{display:block}}
 .pf-art{
@@ -72,9 +71,11 @@
 .pf-par-bg{position:absolute;inset:0;transform-style:preserve-3d}
 .pf-vignette{display:none}
 .pf-stage[data-zoomed="false"] .pf-vignette{position:absolute;inset:0;display:block;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,rgba(16,13,12,.28) 0%,rgba(16,13,12,.74) 70%,rgba(16,13,12,.92) 100%)}
-.pf-vignette::before{position:absolute;inset:0;background:radial-gradient(circle clamp(180px,30vw,420px) at var(--light-x,50%) var(--light-y,45%),rgba(218,128,49,.3),rgba(196,101,35,.17) 38%,rgba(164,74,25,.07) 62%,transparent 100%);content:"";mix-blend-mode:screen;opacity:.92;transition:opacity 350ms ease;pointer-events:none}
+.pf-stage[data-zoomed="true"] .pf-vignette{position:absolute;inset:0;display:block;pointer-events:none}
+@property --light-x{syntax:"<percentage>";inherits:true;initial-value:50%}
+@property --light-y{syntax:"<percentage>";inherits:true;initial-value:45%}
+.pf-vignette::before{position:absolute;inset:0;z-index:50;transform:translateZ(40px);background:radial-gradient(circle clamp(180px,30vw,420px) at var(--light-x) var(--light-y),rgba(218,128,49,.3),rgba(196,101,35,.17) 38%,rgba(164,74,25,.07) 62%,transparent 100%);content:"";mix-blend-mode:screen;opacity:.92;transition:opacity 350ms ease,--light-x 120ms linear,--light-y 120ms linear;pointer-events:none}
 .pf-stage[data-zoomed="false"][data-flickering="true"] .pf-vignette::before{animation:pf-spotlight-flutter 10s ease-in-out both}
-.pf-stage[data-page-hidden="true"] .pf-spot{animation-play-state:paused}
 .pf-stage[data-page-hidden="true"] .pf-vignette::before{animation-play-state:paused}
 
 .pf-dust-layer{display:none;position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -101,26 +102,11 @@
 }
 
 .pf-stage[data-zoomed="false"] .pf-portrait{box-shadow:none}
-/* Artwork light. Unlit portraits stay readable but subdued; the lit one (centre, hovered, or keyboard-focused) loses its
-   shade and gains a soft warm light laid over the painting itself, under the frame. */
-/* Touch drags on a portrait steer its light in any direction, so the browser must not claim vertical pans (that would cancel the pointer). Swipe-up-to-enter uses touch events, which still fire. */
-.pf-stage[data-zoomed="false"] .pf-portrait{touch-action:none}
-/* One light for the whole portrait: unlit portraits dim as a single object (frame and artwork together) with a brightness
-   filter, which also respects the frame's transparent edges. The lit one (centre, hovered, focused) returns to full brightness. */
-.pf-stage[data-zoomed="false"] .pf-portrait:not([data-lit="true"]):not(:focus-visible):not(:active){filter:brightness(.2)}
-/* The selected (centre) portrait keeps a little more light while another portrait holds the light, so the visitor can still see what is selected. Same filter, same object: no second light. */
-.pf-stage[data-zoomed="false"] .pf-portrait[aria-current="true"]:not([data-lit="true"]):not(:focus-visible):not(:active){filter:brightness(.34)}
 /* Keep the same dim while the other portraits fade out (open) and back in (return). Without it the dim rule drops at the instant of the switch, and they brighten as they fade, a visible flash. */
 .pf-stage[data-zoomed="true"] .pf-portrait:not([data-zoom="true"]){filter:brightness(.2)}
 /* Approach: a hovered (fine pointer) or keyboard-focused portrait rises a few pixels. Individual `translate` composes with the stagger transform, so layout, order and the stagger are untouched. */
 .pf-stage[data-zoomed="false"] .pf-portrait:focus-visible{translate:0 calc(var(--portrait-height)*-.014) var(--portrait-depth)}
 @media (hover:hover) and (pointer:fine){.pf-stage[data-zoomed="false"] .pf-portrait:hover{translate:0 calc(var(--portrait-height)*-.014) var(--portrait-depth)}}
-@property --lx{syntax:"<percentage>";inherits:false;initial-value:50%}
-@property --ly{syntax:"<percentage>";inherits:false;initial-value:30%}
-.pf-spot{position:absolute;inset:0;z-index:3;transform:translateZ(6px);opacity:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(ellipse 135% 110% at var(--lx,50%) var(--ly,30%),rgba(255,199,127,.3) 0%,rgba(235,151,73,.18) 30%,rgba(205,113,42,.065) 60%,rgba(205,113,42,0) 100%);transition:opacity 600ms ease,--lx 700ms ease-out,--ly 700ms ease-out}
-.pf-spot[data-aim]{transition:opacity 600ms ease,--lx 160ms ease-out,--ly 160ms ease-out}
-.pf-stage[data-zoomed="false"] .pf-portrait[data-lit="true"] .pf-spot,.pf-stage[data-zoomed="false"] .pf-portrait:focus-visible .pf-spot{opacity:1}
-.pf-stage[data-zoomed="true"] .pf-portrait[data-zoom="true"] .pf-spot{opacity:.6}
 
 .pf-track{position:absolute;inset:0;display:grid;place-items:center;transform-style:preserve-3d}
 .pf-stage[data-zoomed="false"] .pf-track{top:max(calc(50svh - var(--portrait-half) - clamp(0px,8svh,72px)),var(--track-min-top,0px));right:0;bottom:auto;left:0;height:var(--portrait-height)}
@@ -290,7 +276,7 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
   .pf-settings-panel *{scroll-behavior:auto!important;transition-duration:.01ms!important;transition-delay:0ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
   .pf-dust{animation:none!important}
   .pf-dust-layer{display:none!important}
-  .pf-stage[data-flickering="true"] .pf-spot,.pf-vignette::before{animation:none!important}
+  .pf-vignette::before{animation:none!important}
   .pf-book-swipe-cue svg{animation:none!important}
 }
 
@@ -304,7 +290,6 @@ body:has(.pf-stage[data-reduced-motion="true"]) .pf-np-wave span{animation:none}
 .pf-settings-panel[data-reduced-motion="true"],
 .pf-settings-panel[data-reduced-motion="true"] *{scroll-behavior:auto!important;transition-duration:.01ms!important;transition-delay:0ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 .pf-stage[data-reduced-motion="true"] .pf-dust-layer{display:none!important}
-.pf-stage[data-reduced-motion="true"] .pf-spot{animation:none!important}
 .pf-stage[data-reduced-motion="true"] .pf-vignette::before{animation:none!important}
 
 @media(max-width:639px),(max-width:899px) and (max-aspect-ratio:6/5){

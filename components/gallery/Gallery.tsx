@@ -137,7 +137,7 @@ const DUST_PARTICLES = [
   { x: 97, y: 64, size: 1.1, duration: 59, delay: -46, drift: -8, alpha: 0.08 },
 ] as const;
 
-// The particles never change, so the layer is built once. Gallery re-renders on every hover and step, and a
+// The particles never change, so the layer is built once. Gallery re-renders on every selection and step, and a
 // constant element lets React skip diffing 30 spans and their seven style variables each time.
 const DUST_LAYER = (
   <div className="pf-dust-layer" aria-hidden="true">
@@ -169,7 +169,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   useEffect(() => {
     setIndex(Math.floor(n / 2));
   }, [n]);
-  const [hover, setHover] = useState<number | null>(null);
   const [zoomed, setZoomed] = useState(false);
   const [settings, setSettings] = useState<ExhibitionSettings>(DEFAULT_SETTINGS);
   const [preferenceLoaded, setPreferenceLoaded] = useState(false);
@@ -187,7 +186,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const bookEntrySequence = useRef(0);
   const lastWheel = useRef(0);
   const keyFocus = useRef(false);
-  const spotFrame = useRef({ raf: 0, x: 0, y: 0, target: null as HTMLElement | null });
   const stageRef = useRef<HTMLElement>(null);
   const zoomedRef = useRef(false);
   const settleCamera = useRef<() => void>(() => {});
@@ -493,12 +491,10 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
       else if (e.key === "ArrowRight") keyStep(1);
       else if (e.key === "ArrowLeft") keyStep(-1);
     };
-    // A keyboard step hands the light to the new centre portrait (a resting mouse no longer holds it), and moves focus
-    // with it when focus was already on a portrait, so the focus ring never stays behind on a portrait that slid away.
+    // Move focus with keyboard navigation when focus was already on a portrait.
     const keyStep = (d: number) => {
       if (Math.max(0, Math.min(n - 1, index + d)) === index) return;
       keyFocus.current = !!document.activeElement?.classList.contains("pf-portrait");
-      setHover(null);
       step(d);
     };
     window.addEventListener("keydown", onKey);
@@ -582,8 +578,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     };
   }, []);
 
-  useEffect(() => () => cancelAnimationFrame(spotFrame.current.raf), []);
-
   const onPointerDown = (e: PointerEvent) => {
     // Always clear `moved`, so a drag made earlier cannot swallow a later click.
     drag.current = { x: e.clientX, y: e.clientY, active: !zoomed, moved: false };
@@ -591,7 +585,12 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
     if (d.active && Math.abs(e.clientX - d.x) > 8) d.moved = true;
-    if (e.pointerType === "mouse" && !zoomed) updatePointLight(e.clientX, e.clientY);
+    if (
+      e.pointerType === "mouse" &&
+      window.matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)").matches
+    ) {
+      updatePointLight(e.clientX, e.clientY);
+    }
   };
   const onPointerUp = (e: PointerEvent) => {
     const d = drag.current;
@@ -614,43 +613,41 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     step(d > 0 ? 1 : -1);
   };
 
-  // Steer the artwork light toward the pointer: mouse hover, or a finger/pen on the centre portrait. It only paints, so
-  // it never blocks the swipe handlers. One rect read + one custom-property write per frame.
-  const aimSpot = (e: PointerEvent<HTMLButtonElement>, i: number) => {
-    if (zoomed || (e.pointerType !== "mouse" && i !== lit)) return;
-    updatePointLight(e.clientX, e.clientY);
-    const f = spotFrame.current;
-    f.x = e.clientX;
-    f.y = e.clientY;
-    f.target = e.currentTarget;
-    if (f.raf) return;
-    f.raf = requestAnimationFrame(() => {
-      f.raf = 0;
-      const spot = f.target?.querySelector<HTMLElement>(".pf-spot");
-      if (!spot) return;
-      spot.dataset.aim = "1";
-      const r = spot.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const pct = (v: number) => Math.min(100, Math.max(0, v)).toFixed(1);
-      spot.style.setProperty("--lx", `${pct(((f.x - r.left) / r.width) * 100)}%`);
-      spot.style.setProperty("--ly", `${pct(((f.y - r.top) / r.height) * 100)}%`);
-    });
-  };
-  // Finger lifted (or hover ended): the light eases back to its resting spot instead of sticking where it was.
-  const releaseSpot = (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.type === "pointerup" && e.pointerType === "mouse") return;
-    cancelAnimationFrame(spotFrame.current.raf);
-    spotFrame.current.raf = 0;
-    const spot = e.currentTarget.querySelector<HTMLElement>(".pf-spot");
-    if (spot) delete spot.dataset.aim;
-    spot?.style.removeProperty("--lx");
-    spot?.style.removeProperty("--ly");
-  };
-
   const updatePointLight = (x: number, y: number) => {
     stageRef.current?.style.setProperty("--light-x", `${(x / window.innerWidth) * 100}%`);
     stageRef.current?.style.setProperty("--light-y", `${(y / window.innerHeight) * 100}%`);
   };
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const finePointer = window.matchMedia("(min-width: 900px) and (hover: hover) and (pointer: fine)");
+    const updateSelectedPortraitLight = () => {
+      if (finePointer.matches) return;
+      const selected = stage.querySelector<HTMLElement>('.pf-portrait[aria-current="true"]');
+      if (!selected) return;
+      const bounds = selected.getBoundingClientRect();
+      updatePointLight(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2);
+    };
+    const onPortraitTransitionEnd = (event: TransitionEvent) => {
+      if (
+        event.propertyName === "transform" &&
+        event.target instanceof HTMLElement &&
+        event.target.matches('.pf-portrait[aria-current="true"]')
+      ) {
+        updateSelectedPortraitLight();
+      }
+    };
+
+    updateSelectedPortraitLight();
+    finePointer.addEventListener("change", updateSelectedPortraitLight);
+    stage.addEventListener("transitionend", onPortraitTransitionEnd);
+    return () => {
+      finePointer.removeEventListener("change", updateSelectedPortraitLight);
+      stage.removeEventListener("transitionend", onPortraitTransitionEnd);
+    };
+  }, [arrangedPortraits, index]);
 
   const pick = (i: number, fromKeyboard = false) => {
     if (!fromKeyboard && drag.current.moved) return;
@@ -658,10 +655,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     else if (i === index) open();
     else setIndex(i);
   };
-
-  const lit = zoomed ? index : hover ?? index;
-  // With no portraits there is nothing to index into; the gallery still renders (empty) instead of throwing.
-  const litId = arrangedPortraits[lit]?.id;
 
   return (
     <>
@@ -718,7 +711,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                   <div
                     key={c}
                     className="pf-wall-cell"
-                    data-lit={p.id === litId}
                     data-extra={c >= 16}
                     style={{ "--ww": `${44 + ((c * 7) % 4) * 12}px` } as CSSProperties}
                   >
@@ -746,24 +738,10 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                   aria-label={p.alt ? `${p.alt}, portrait ${i + 1} of ${n}` : `Portrait ${i + 1} of ${n}`}
                   tabIndex={a > 3 || (zoomed && i !== index) ? -1 : 0}
                   aria-current={i === index ? "true" : undefined}
-                  data-lit={i === lit}
                   data-zoom={zoomed && i === index}
                   data-hidden={a > 3}
                   data-mobile-hidden={a > 1}
                   style={{ "--d": d, "--a": a, "--odd": a % 2, ...getPortraitLayout(sourceIndex, d) } as CSSProperties}
-                  onPointerEnter={(e) => e.pointerType === "mouse" && !zoomed && setHover(i)}
-                  onPointerDown={(e) => aimSpot(e, i)}
-                  onPointerMove={(e) => {
-                    // A resting mouse gets no pointerenter when the row slides under it; the next move re-lights it.
-                    if (e.pointerType === "mouse" && !zoomed && hover !== i) setHover(i);
-                    aimSpot(e, i);
-                  }}
-                  onPointerUp={releaseSpot}
-                  onPointerCancel={releaseSpot}
-                  onPointerLeave={(e) => {
-                    setHover(null);
-                    releaseSpot(e);
-                  }}
                   onClick={(e) => {
                     e.stopPropagation();
                     // detail is 0 for Enter/Space, which have no pointer drag to filter out.
@@ -781,7 +759,6 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
                     unoptimized
                     draggable={false}
                   />
-                  <span className="pf-spot" aria-hidden="true" />
                 </button>
               );
             })}
