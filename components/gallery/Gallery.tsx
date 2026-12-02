@@ -32,6 +32,48 @@ const FLICKER_INTERVAL = 15 * 60 * 1000;
 const FLICKER_DURATION = 10 * 1000;
 const BOOK_TRANSITION_HANDOFF_DELAY = 720;
 
+const PORTRAIT_HIERARCHY_SCALE = [1, 0.72, 0.72, 0.58, 0.58, 0.48, 0.48, 0.42, 0.42] as const;
+
+function getPortraitLayout(sourceIndex: number, distance: number): CSSProperties {
+  const desktop = [
+    { x: "max(-26vw,calc(var(--w)*-1.1))", y: "-10vh" },
+    { x: "max(-39vw,calc(var(--w)*-1.9))", y: "7vh" },
+    { x: "max(-24vw,calc(var(--w)*-1.2))", y: "21vh" },
+  ];
+  const desktopRight = [
+    { x: "min(26vw,calc(var(--w)*1.1))", y: "-18vh" },
+    { x: "min(39vw,calc(var(--w)*1.9))", y: "10vh" },
+    { x: "min(24vw,calc(var(--w)*1.2))", y: "18vh" },
+  ];
+  const side = distance < 0 ? desktop[-distance - 1] : desktopRight[distance - 1];
+  const position = distance === 0
+    ? { x: "0px", y: "7vh" }
+    : side ?? { x: `${distance * 30}vw`, y: `${18 + Math.abs(distance) * 3}vh` };
+
+  const mobile = [
+    { x: "-23vw", y: "calc(var(--portrait-height)*-.42)" },
+    { x: "-29vw", y: "5svh" },
+    { x: "-25vw", y: "17svh" },
+  ];
+  const mobileRight = [
+    { x: "23vw", y: "calc(var(--portrait-height)*-.46)" },
+    { x: "29vw", y: "8svh" },
+    { x: "25vw", y: "20svh" },
+  ];
+  const mobileSide = distance < 0 ? mobile[-distance - 1] : mobileRight[distance - 1];
+  const mobilePosition = distance === 0
+    ? { x: "0px", y: "calc(var(--portrait-height)*.48)" }
+    : mobileSide ?? { x: `${distance * 28}vw`, y: `${14 + Math.abs(distance) * 4}svh` };
+
+  return {
+    "--layout-x": position.x,
+    "--layout-y": position.y,
+    "--layout-mobile-x": mobilePosition.x,
+    "--layout-mobile-y": mobilePosition.y,
+    "--layout-scale": PORTRAIT_HIERARCHY_SCALE[Math.min(sourceIndex, PORTRAIT_HIERARCHY_SCALE.length - 1)],
+  } as CSSProperties;
+}
+
 type ExhibitionSettings = {
   spotlightFlickering: boolean;
   floatingDustParticles: boolean;
@@ -549,6 +591,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   const onPointerMove = (e: PointerEvent) => {
     const d = drag.current;
     if (d.active && Math.abs(e.clientX - d.x) > 8) d.moved = true;
+    if (e.pointerType === "mouse" && !zoomed) updatePointLight(e.clientX, e.clientY);
   };
   const onPointerUp = (e: PointerEvent) => {
     const d = drag.current;
@@ -575,6 +618,7 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
   // it never blocks the swipe handlers. One rect read + one custom-property write per frame.
   const aimSpot = (e: PointerEvent<HTMLButtonElement>, i: number) => {
     if (zoomed || (e.pointerType !== "mouse" && i !== lit)) return;
+    updatePointLight(e.clientX, e.clientY);
     const f = spotFrame.current;
     f.x = e.clientX;
     f.y = e.clientY;
@@ -601,6 +645,11 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
     if (spot) delete spot.dataset.aim;
     spot?.style.removeProperty("--lx");
     spot?.style.removeProperty("--ly");
+  };
+
+  const updatePointLight = (x: number, y: number) => {
+    stageRef.current?.style.setProperty("--light-x", `${(x / window.innerWidth) * 100}%`);
+    stageRef.current?.style.setProperty("--light-y", `${(y / window.innerHeight) * 100}%`);
   };
 
   const pick = (i: number, fromKeyboard = false) => {
@@ -652,87 +701,91 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
         onClick={() => zoomed && closeZoom()}
       >
         <h1 className="sr-only">Character archive</h1>
-        <div className="pf-par-bg">
-          <div className="pf-room" aria-hidden="true">
-            <span className="pf-room-wall" />
-            <span className="pf-room-recess" />
-            <span className="pf-room-dado" />
-            <span className="pf-room-floor" />
-            <span className="pf-room-light" />
+        <div className="pf-scene">
+          <div className="pf-par-bg">
+            <div className="pf-room" aria-hidden="true">
+              <span className="pf-room-wall" />
+              <span className="pf-room-return pf-room-return-left" />
+              <span className="pf-room-return pf-room-return-right" />
+              <span className="pf-room-dado" />
+              <span className="pf-room-floor" />
+              <span className="pf-room-light" />
+            </div>
+            <div className="pf-wall" style={{ transform: `translate3d(${-index * 14}px,0,0)` }} aria-hidden="true">
+              {Array.from({ length: n > 0 ? WALL_CELLS : 0 }, (_, c) => {
+                const p = arrangedPortraits[c % n];
+                return (
+                  <div
+                    key={c}
+                    className="pf-wall-cell"
+                    data-lit={p.id === litId}
+                    data-extra={c >= 16}
+                    style={{ "--ww": `${44 + ((c * 7) % 4) * 12}px` } as CSSProperties}
+                  >
+                    <PortraitArt data={p} seed={c % n} />
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <div className="pf-wall" style={{ transform: `translate3d(${-index * 14}px,0,0)` }} aria-hidden="true">
-            {Array.from({ length: n > 0 ? WALL_CELLS : 0 }, (_, c) => {
-              const p = arrangedPortraits[c % n];
+
+          <div className="pf-vignette" aria-hidden="true" />
+
+          {DUST_LAYER}
+
+          <div className="pf-track">
+            {arrangedPortraits.map((p, i) => {
+              const d = i - index;
+              const a = Math.abs(d);
+              const sourceIndex = Math.max(0, portraits.findIndex((portrait) => portrait.id === p.id));
               return (
-                <div
-                  key={c}
-                  className="pf-wall-cell"
-                  data-lit={p.id === litId}
-                  data-extra={c >= 16}
-                  style={{ "--ww": `${44 + ((c * 7) % 4) * 12}px` } as CSSProperties}
+                <button
+                  key={p.id}
+                  type="button"
+                  className="pf-portrait"
+                  aria-label={p.alt ? `${p.alt}, portrait ${i + 1} of ${n}` : `Portrait ${i + 1} of ${n}`}
+                  tabIndex={a > 3 || (zoomed && i !== index) ? -1 : 0}
+                  aria-current={i === index ? "true" : undefined}
+                  data-lit={i === lit}
+                  data-zoom={zoomed && i === index}
+                  data-hidden={a > 3}
+                  data-mobile-hidden={a > 1}
+                  style={{ "--d": d, "--a": a, "--odd": a % 2, ...getPortraitLayout(sourceIndex, d) } as CSSProperties}
+                  onPointerEnter={(e) => e.pointerType === "mouse" && !zoomed && setHover(i)}
+                  onPointerDown={(e) => aimSpot(e, i)}
+                  onPointerMove={(e) => {
+                    // A resting mouse gets no pointerenter when the row slides under it; the next move re-lights it.
+                    if (e.pointerType === "mouse" && !zoomed && hover !== i) setHover(i);
+                    aimSpot(e, i);
+                  }}
+                  onPointerUp={releaseSpot}
+                  onPointerCancel={releaseSpot}
+                  onPointerLeave={(e) => {
+                    setHover(null);
+                    releaseSpot(e);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // detail is 0 for Enter/Space, which have no pointer drag to filter out.
+                    pick(i, e.detail === 0);
+                  }}
                 >
-                  <PortraitArt data={p} seed={c % n} />
-                </div>
+                  <PortraitArt data={p} seed={i} />
+                  <Image
+                    className="pf-photo-frame"
+                    src={photoFrame}
+                    alt=""
+                    aria-hidden="true"
+                    width={photoFrame.width}
+                    height={photoFrame.height}
+                    unoptimized
+                    draggable={false}
+                  />
+                  <span className="pf-spot" aria-hidden="true" />
+                </button>
               );
             })}
           </div>
-        </div>
-
-        <div className="pf-vignette" aria-hidden="true" />
-
-        {DUST_LAYER}
-
-        <div className="pf-track">
-          {arrangedPortraits.map((p, i) => {
-            const d = i - index;
-            const a = Math.abs(d);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                className="pf-portrait"
-                aria-label={p.alt ? `${p.alt}, portrait ${i + 1} of ${n}` : `Portrait ${i + 1} of ${n}`}
-                tabIndex={a > 3 || (zoomed && i !== index) ? -1 : 0}
-                aria-current={i === index ? "true" : undefined}
-                data-lit={i === lit}
-                data-zoom={zoomed && i === index}
-                data-hidden={a > 3}
-                data-mobile-hidden={a > 1}
-                style={{ "--d": d, "--a": a, "--odd": a % 2 } as CSSProperties}
-                onPointerEnter={(e) => e.pointerType === "mouse" && !zoomed && setHover(i)}
-                onPointerDown={(e) => aimSpot(e, i)}
-                onPointerMove={(e) => {
-                  // A resting mouse gets no pointerenter when the row slides under it; the next move re-lights it.
-                  if (e.pointerType === "mouse" && !zoomed && hover !== i) setHover(i);
-                  aimSpot(e, i);
-                }}
-                onPointerUp={releaseSpot}
-                onPointerCancel={releaseSpot}
-                onPointerLeave={(e) => {
-                  setHover(null);
-                  releaseSpot(e);
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  // detail is 0 for Enter/Space, which have no pointer drag to filter out.
-                  pick(i, e.detail === 0);
-                }}
-              >
-                <PortraitArt data={p} seed={i} />
-                <Image
-                  className="pf-photo-frame"
-                  src={photoFrame}
-                  alt=""
-                  aria-hidden="true"
-                  width={photoFrame.width}
-                  height={photoFrame.height}
-                  unoptimized
-                  draggable={false}
-                />
-                <span className="pf-spot" aria-hidden="true" />
-              </button>
-            );
-          })}
         </div>
 
         {arrangedPortraits[index] && (
