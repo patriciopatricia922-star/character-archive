@@ -653,6 +653,13 @@ export default function Gallery({ portraits = defaultPortraits, onSelect }: Prop
       >
         <h1 className="sr-only">Character archive</h1>
         <div className="pf-par-bg">
+          <div className="pf-room" aria-hidden="true">
+            <span className="pf-room-wall" />
+            <span className="pf-room-recess" />
+            <span className="pf-room-dado" />
+            <span className="pf-room-floor" />
+            <span className="pf-room-light" />
+          </div>
           <div className="pf-wall" style={{ transform: `translate3d(${-index * 14}px,0,0)` }} aria-hidden="true">
             {Array.from({ length: n > 0 ? WALL_CELLS : 0 }, (_, c) => {
               const p = arrangedPortraits[c % n];
